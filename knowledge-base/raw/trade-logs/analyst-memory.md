@@ -6644,6 +6644,16 @@ Cutoff後累計でも有効トレードは `usdjpy_carry_dip_accumulator / USD_J
 | GBP_JPY | RANGING / ATR%ile 59% / SMA slope −0.00238 | RANGING継続、一時的ブレイク注意 |
 ### 推奨戦略配分
 
+### 2026-11-30 (Post-London Report)
+| PnL | **0 pip / ¥0** |
+| 勝率 (WR) | **N/A** |
+| PnL | 0 | 0 |
+| WR | N/A | N/A |
+- NYオープン（UTC 13:00–）は既に開始済み（現在18:49 UTC）。現時点でトレードゼロが継続していることから、NYオープンアワーのボラティリティ上昇もシステムのゲートを突破していない。
+- 全ペアRANGINGかつ全SMAが僅少傾斜 → トレンドフォロー型戦略の発火条件は依然厳しい。
+- USD_JPYのみATR%ile 34%と低位 → RnB戦略の理論的優位性はあるが、`no_signal`が4,003件という現実が示す通り、条件到達に至っていない。
+### 推奨戦略配分
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
