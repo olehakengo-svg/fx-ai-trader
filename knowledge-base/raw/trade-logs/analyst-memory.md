@@ -6634,6 +6634,16 @@ Cutoff後累計でも有効トレードは `usdjpy_carry_dip_accumulator / USD_J
 - **r2_shadow_demoted_cell が全ブロックの推定50%超を占める**。scalp / scalp_eur / scalp_5m / scalp_5m_eur / scalp_5m_gbp / daytrade_1h_usdchf が該当。これらは現在シャドウトレードすら本番に昇格できない状態。
 - DD 10.01%（¥35,942）でLot Mult = 0.2x（Defensive ON）。
 
+### 2026-11-30 (Post-Tokyo Report)
+| セッション内 PnL | ¥0（成立ゼロ） |
+| WR | N/A |
+- 約定ゼロはDD防御 **0.2x (10.01% DD発動中)** による正常制御の範囲内
+- `r2_shadow_demoted_cell` によるブロックはシャドウティア降格セルの正当な排除であり、設計通りの動作
+- N=0 のセッションデータからパラメータ変更を行うのは統計的根拠ゼロ
+- OANDA転送率 **0%（50件全SKIP）** は shadow_tracking による意図的遮断であり、異常ではない
+| GBP_JPY | RANGING / ATR%ile 59% / SMA slope −0.00238 | RANGING継続、一時的ブレイク注意 |
+### 推奨戦略配分
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
