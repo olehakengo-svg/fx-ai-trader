@@ -6654,6 +6654,16 @@ Cutoff後累計でも有効トレードは `usdjpy_carry_dip_accumulator / USD_J
 - USD_JPYのみATR%ile 34%と低位 → RnB戦略の理論的優位性はあるが、`no_signal`が4,003件という現実が示す通り、条件到達に至っていない。
 ### 推奨戦略配分
 
+### 2026-12-01 (Post-Tokyo Report)
+| WR | 100.0%（参考値） |
+| PnL | +2.0 pips |
+| 戦略 | ペア | 方向 | PnL | 成功要因 |
+| usdjpy_carry_dip_accumulator | USD_JPY | BUY | +2.0p | USD_JPY RANGING(ATR%ile=34%、低ボラ)・SMA slope+0.00247のわずかな上昇バイアス環境でキャリー蓄積ロジックが噛み合い、スプレッド0.8pに対し+2.0pの正EV実現。 |
+### 推奨戦略配分
+**NO ACTION推奨**
+| 推奨根拠 |
+scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは生きているがR2評価が降格水準」を意味し、EV回復を待つ正常動作ではある。しかし、この状態がDD防御10%発動と同時発生していることは看過できない。**NAVが¥323K→さらに下落するシナリオでは、戦略復帰のための統計的蓄積（N≥30）を達成する前にDD防御がさらに厳格化する悪循環**に入るリスクがある。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
