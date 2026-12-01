@@ -6674,6 +6674,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 - `rnb_usdjpy`のno_signal連続710件はシグナル条件の未充足が主因。USD_JPYレジームがRANGING（ATR%ile 34%）であることと整合しており、**市場環境が変わるまで待機が合理的**。
 - R2降格セルによるscalpブロックは設計通りの動作。現時点での介入根拠なし。
 
+### 2026-12-01 (Post-London Report)
+| PnL (pips) | **0.0** |
+| 勝率 (WR) | **N/A** |
+| PnL | +2.0 pips | 0.0 pips |
+| WR | 100% (N=1) | N/A |
+### 推奨戦略配分
+**NO ACTION推奨**
+| 本日累計PnL | **+2.0 pips** |
+| WR | **100%（N=1）** |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
