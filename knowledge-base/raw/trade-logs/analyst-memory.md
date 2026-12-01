@@ -6664,6 +6664,16 @@ Cutoff後累計でも有効トレードは `usdjpy_carry_dip_accumulator / USD_J
 | 推奨根拠 |
 scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは生きているがR2評価が降格水準」を意味し、EV回復を待つ正常動作ではある。しかし、この状態がDD防御10%発動と同時発生していることは看過できない。**NAVが¥323K→さらに下落するシナリオでは、戦略復帰のための統計的蓄積（N≥30）を達成する前にDD防御がさらに厳格化する悪循環**に入るリスクがある。
 
+### 2026-12-01 (Pre-Tokyo Briefing)
+| Strategy | Pair | N | WR% | EV | PnL |
+> **判定**: N=3は「データなし」域（閾値：N<10）。EV +2.43 / WR 66.7%は外見上良好だが、3件では統計的意味なし。昇格基準（N≥30 & EV≥1.0）まで残り**27件**。
+- `rnb_usdjpy:no_signal` が710件という突出したブロック数が示すとおり、シグナル生成自体が発生していない状態。
+- `scalp:r2_shadow_demoted_cell`（287件）、`scalp_eur:r2_shadow_demoted_cell`（255件）はR2セルが降格済みでシグナルをブロックし続けている。
+- Shadow tracking ブロックが18件（`shadow_tracking`）＋2件（`promo_block`系）で計20件、実質全SKIPはデモ固定運用が継続していることを示す。
+- DD 10.00%、Lot Mult 0.2x（Defensive ON）。EQ Peak ¥359,288 → Current ¥323,366、DD ¥35,922 / 1315.3pip。資産回復なくしてDD防御解除はなく、トレードゼロでは回復も見込めない構造的デッドロック。
+- `rnb_usdjpy`のno_signal連続710件はシグナル条件の未充足が主因。USD_JPYレジームがRANGING（ATR%ile 34%）であることと整合しており、**市場環境が変わるまで待機が合理的**。
+- R2降格セルによるscalpブロックは設計通りの動作。現時点での介入根拠なし。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
