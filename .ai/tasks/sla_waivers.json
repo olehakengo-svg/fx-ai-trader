@@ -3,8 +3,8 @@
   "waivers": [
     {
       "id": "20260927-0300-kalman-d7-v17-canon-tv-harness",
-      "until": "2026-11-30",
-      "reason": "TV desktop 起動 + slot 再構築 = user 操作待ち (kalman-d7-live-exit-disposition-packet-2026-10-07 §3: 再走が 11-30 までに無ければ (a′) は 12-09 R2 判定の後へ繰延、期日は registry で管理)。autopilot は実行不能。2026-10-13 autopilot 明示"
+      "until": "2027-02-28",
+      "reason": "TV desktop 起動 + slot 再構築 = user 操作待ち、autopilot は実行不能。前 waiver (11-30) は kalman D7 disposition の返答期限と同日で、12-01 に無回答 → 既定 (b′) 停止継続を確定 (registry kalman-d7-live-exit-disposition-user-decision resolved 2026-12-01)。kalman live は 10-30 R2 で停止済 (N=12 凍結) のため TV canon 再走は critical path 外 — (a′) 再起案は再 live 化 (R1、user 決裁) が先行条件。失効時は再 live 化決裁の有無で 実行 / failed dispose を判断。2026-12-01 autopilot 明示"
     }
   ]
 }

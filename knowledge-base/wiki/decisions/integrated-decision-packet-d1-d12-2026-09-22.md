@@ -335,3 +335,29 @@ D3: 額 ¥__ と時点 __ ; 同時に D2(i)=(a) か 0.2x 解除のどちらか�
 - 凍結 (D11 行 / §8-10 / Codex P2 4214567106 の規律どおり): **F3 (`project-falsification-f3-m1-durable-cell`、2027-03-31) の判定 predicate = REG `condition` 字義「clean live N≥30 ∧ PnL>0 (demo 簿)」**。monitor 強定義 (EV≥+1.0 ∧ Wilson_lo>0) は併記のみで predicate ではない。以後 11-29 の user-response entry 経由でも D11 返答は転記しない (凍結した predicate を遅い返答で上書きしない)。改定したい場合は次サイクル (F3 判定後) の提案として記録
 - 両基準の現況 (`tools/m1_clean_live_monitor.py --strong` 10-29 04:40Z 転記、anchor = 10-29): REG 字義 (N≥30 ∧ PnL>0) **demo 2 / broker 2 セル** (carry_dip N=30 / bb_rsi_reversion × USD_JPY × SELL N=44 broker +¥1,358)、STRONG **demo 1 / broker 1** (carry_dip N=30 EV +5.32 w_lo 0.42)、不一致 0。F3 の「達成セルが立てば resolve」は **2027-03-31 の評価時点で読む** (本 run は F3 entry に初到達の note のみ — 10-23 時点で立ったセルが 03-31 まで durable かは未知で、今 resolve すると 5 か月前に verdict を固定することになる)
 - 本節も文書のみ (outcome の再計算はしていない。数値は monitor 出力の転記)
+
+### 8-13 (2026-12-01 autopilot、rule:R3 記録のみ) — user 返答期限 11-30 経過 → **全項目を「無回答時の既定」で確定 (再上程なし)**
+
+- 読み手 registry `integrated-decision-packet-d1-d12-user-response` (期日 11-29) は 11-30 00:20Z 以降 TRIGGERED。11-28〜11-30 の autopilot は未発火 (scheduler run 記録なし、失敗ではない) で、本 run (12-01 03:36Z) が最初の読み手。user 返答は 10-29〜12-01 の KB / PR / origin コミットに記録なし (同期間の origin は bot コミットと autopilot PR #387〜#392 のみ)。
+- 確定 (§2 表「無回答時の既定」列の字義、全項目で「何も変えない」):
+
+| id | 既定 (確定) | 読み手 / 備考 |
+|---|---|---|
+| D1 | 現行 A (keeper 込み) のまま。必要 gross 1.255% は定義文書未反映 | — |
+| D2(i) | code 現状 = edge-cell lot × `_dd_lot_mult` (L1 開通時 5000u → 1000u に潰れる) | §8-6: D3 入金が来ても (a) or 0.2x 解除が無ければ L1 容量は出ない |
+| D2(ii) | 単位未定義 (M2 判定器は書けない) | — |
+| D3 | 入金なし。余裕を keeper が消費 | `project-falsification-f4-nav-floor-clock` が読み手 (発火時に record 再上程のみ) |
+| D3 補項 | 未裁定。`lot_ladder_calc.py` は単 leg | — |
+| D4 | 上限不定。有償 probe (U4 (a)) 自動 NO、非 FX 起案不可 | OANDA 銘柄全集合 = FX 68 で非 FX は空集合 (10-22) |
+| D5 | **(d) 現行 live 継続**。R2 predicate = REG 凍結値 (deduped LIVE N≥10 ∧ demo EV<0) | `carry-dip-v3-revival-watch` (12-01 時点 N=36 両基準 EV>0 = 不成立、deadline 12-31 へ roll) |
+| D6 | 09-30 regate どおり | resolved 済 |
+| D7 | DRAFT のまま (estimand 未凍結)。ただし R2 `t9` は 10-30 に N=12 ∧ EV<0 (両基準同符号) で live 停止執行済 → 実効 = **(b′) 停止継続** | `kalman-d7-live-exit-disposition-user-decision` 同日 resolved (packet §7) |
+| D8 | `velocity_down` 現状維持 | — |
+| D9 | 月次 cadence | 11-03 §9.1 (vii) で既に維持決裁 |
+| D10 | 固定費台帳 空欄 | — |
+| D11 | 10-29 に REG 字義で凍結済 (§8-12) | 本節では転記しない |
+| D12 | 転送資格未裁定 (研究利用のみ) | — |
+| D15 | バッファ ¥12,000 維持 | — |
+| D16 | 単一化 PR 着地済 (10-04 deploy) | record |
+
+- 既定の帰結 (§0 と同じ): time-to-M2 は ∞ のまま (D3 ∧ D2(i)=(a) が揃わない)。F4 資金時計の発火幅 12-04〜01-08 は不変で、発火時の record 再上程は F4 entry が担う。本節は執行ゼロ (lot / gate / registry predicate / code いずれも非接触)。遅い返答は次サイクルの改定提案として記録のみ (D11 と同じ規律)。

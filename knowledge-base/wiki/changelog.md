@@ -1,5 +1,12 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-01 — docs(KB)+registry: 期日到来 7 entry の一括消化 — user 決裁期日 2 件 (統合パケット D1〜D12 / kalman D7) は無回答で「既定」を確定、readout 5 件 (hourblock N=8 stale / carry_dip R2 不成立 N=36 / wg G1 N=0 / E12 継続 / alpha B7-B8 到達経路欠陥) (rule:R3 記録のみ)
+
+- **user 決裁期日 (11-29)**: `integrated-decision-packet-d1-d12-user-response` → packet §2 表の「無回答時の既定」を全項目で確定 (packet §8-13、全項目「何も変えない」) / `kalman-d7-live-exit-disposition-user-decision` → (b′) 停止継続 (10-30 R2 執行済、packet §7)。両 entry resolved、再上程なし、執行ゼロ。
+- **readout (11-30 / 12-01)**: hourblock class exemption R2 gate = live N=8 (<10) で stale review → 到達性健全 (想定 ~9)、deadline 2027-03-01、EV 未読 / carry_dip revival backstop = N=36 両基準 EV>0 で R2 不成立、テール 0、deadline 12-31 / weekend_gap G1 = 契約 B 後 live N=0 (9 週末 行なし)、deadline 12-31 / E12 staleness = ingest fresh 8 keys + supersede なし → 継続、deadline 2027-02-28 / alpha-scan B7-B8 = tool 窓 `WINDOW_TO=2026-09-01` 凍結で N=327/675 が 09-02 と完全一致 = 到達経路欠陥 (R3 記録)、層別 N 17/26 のまま再武装 2027-02-28。
+- **観測**: autopilot 11-28〜11-30 は scheduler 未発火 (失敗ではない) / `kb-rescue/*` ref 0 本 = PR #391 後 cron 8 run success。
+- **判断**: rule:R3 記録のみ (lot / gate / code / registry predicate 非接触)。docs + registry のみ = Render ignoredPaths 内 (deploy なし)。
+
 ## 2026-11-27 — fix(tools)+docs(KB): `kb_rescue_fold.py` が sync_kb_index 再生成の `## Current Portfolio (auto-synced, …)` 見出し 1 行で base ≠ 空の CONFLICT を出し cron 4 run 連続 3/3 ref 停止 (11-25 22:01Z〜11-26 21:59Z) — 生成見出し block は ours (再生成版) を採る + PRESENT 判定でも accounted + wiki-daily 座礁 3 run 分 (11-24 22:51Z / 11-26 04:43Z / 11-26 12:33Z) を同梱 (autopilot、rule:R3)
 
 - **問題**: `kb-rescue-fold.yml` 11-25 09:20Z / 22:01Z / 11-26 08:59Z / 21:59Z の 4 run が rc=2 **CONFLICT 3 / 3** (FOLDED 0 / prune 0)。根 = 座礁 commit `b4b5fd25e` (wiki-daily 11-24 22:51Z re-run の 7 files) の `wiki/index.md` で、wiki-daily が `## Current Portfolio (auto-synced, 2026-10-30; wiki-daily verified …)` の**見出し 1 行に注記を書き足す**一方、origin 側は `tools/sync_kb_index.py` が毎 run その行を `## Current Portfolio (auto-synced, 2026-11-25)` に**再生成**していた → diff3 の base ≠ 空 = 純追記 union の対象外 → 「unresolved 1 block」で fail-closed。後続 ref 2 本 (942cba0ba = sessions のみ / 2fdc5a58a = 11-26 04:43Z run) は祖先 `b4b5fd25e` の CONFLICT を継承 (11-16 と同じ継承型)。11-16 修正 (`line_superseded`) は「target 履歴に一度入った行」だけを救うため、**一度も origin に入らなかった注記版見出し**には効かない

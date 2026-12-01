@@ -63,5 +63,12 @@ D7: 承認 + disposition (c)
 | C0 実測率 | registry `kalman-d7-sltp-marker-c0-readout` (live_count_decision、marker `[SLTP_CONSTRUCT]`、n_decide 5、12-09) → 発火時に `tools/sltp_construct_readout.py --since 2026-09-26` | marker 付き kalman fill の分岐率 (件数・距離のみ、**dedup_violation=1 を除外 = watcher と同一母集団**)。10-07: 3/5 → **10-13: N=6 到達、readout 済** ([[kalman-d7-live-constrained-bt-2026-09-27]] §3′: SR 採用 67% / clamp max 50% / lowliq 33% / MTF 1.3 17%、registry resolved) |
 | harness | Codex queue `20260927-0300-kalman-d7-v17-canon-tv-harness` | TV 再走 (user 操作待ち) |
 
+## §7 返答期限経過の記録 (2026-12-01 autopilot、rule:R3 記録のみ)
+
+- registry `kalman-d7-live-exit-disposition-user-decision` (期日 11-29) TRIGGERED、返答期限 11-30 経過。user 返答なし (10-29〜12-01 の KB / PR に記録なし)。
+- 既定 = **(b′) 停止継続**: 10-30 に R2 `t9-kalman-d7-live-n10-ev-check` が N=12 ∧ EV<0 (demo −1.71p / broker ≈ −3.0p、両基準同符号) で TRIGGERED → code pin `_KALMAN_D7_R2_LIVE_STOP` で live 停止執行済 ([[kalman-d7-r2-live-stop-2026-10-30]]、PR #357)。live 母集団 N=12 は凍結。
+- 再 live 化は R1 (user 決裁 + exit 仕様 (a)/(b) の指定) のみ。(a) は TV canon 再走 (Codex queue `20260927-0300`) が閉じていないため依然定義不能。shadow は継続 (`t9-kalman-d7-fire-info` が読み手)。
+- 本節は執行ゼロ (hold / exit / SL / TP / lot / variant / pair 非接触)。
+
 ## 関連
 [[kalman-d7-po-dn-flip]] / [[kalman-d7-live-constrained-bt-2026-09-27]] / [[kalman-d7-carveout-postfill-packet-2026-09-17]] / [[kalman-d7-minlot-carveout-prereg-2026-09-01]] / [[integrated-decision-packet-d1-d12-2026-09-22]] §8-8 / [[sltp-construct-marker-2026-09-26]] / MEMORY `project_kalman_constrained_bt_harness_unverified_2026_09_27` / `project_kalman_live_exit_stack_mismatch_2026_09_25`
