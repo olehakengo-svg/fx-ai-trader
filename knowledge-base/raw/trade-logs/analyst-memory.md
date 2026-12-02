@@ -6694,6 +6694,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 - **USD_JPY ATR%ile 34%は低位**。もし東京セッションで経済指標等をトリガーとしてATRが上昇した場合、`rnb_usdjpy`のシグナル条件が満たされ始める可能性あり → ブロックカウントの急減を本日午前に監視。
 - **GBP_JPY ATR%ile 66%**は上位寄りで不安定。欧州オープンでbreakout方向へのdedup解除の可否を注視。
 
+### 2026-12-02 (Pre-Tokyo Briefing)
+| PnL合計（2026-12-01） | **+2.0 pip** |
+| 全体WR | **100%**（N=1、統計的意味なし） |
+| Strategy | Pair | N | WR% | EV | 判定 |
+- 全期間で N=2。統計的判断対象外（「データなし」水準）
+- Cutoff後の有効トレードが極めて少ない状態が継続中
+- 昇格基準（N≥30 & EV≥1.0）・降格基準（N≥30 & EV<−0.5）いずれも到達不可
+- **N=30 までの残距離: 残28件**
+- **R2降格セル（r2_shadow_demoted_cell）** が scalp 系全体で合計 **1,682件**（TOP15中5件）を占め最大ブロック群。scalp・scalp_eur・daytrade_1h_usdchf・scalp_5m_gbp・scalp_5m・scalp_5m_eur が該当
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
