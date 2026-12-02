@@ -6704,6 +6704,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 - **N=30 までの残距離: 残28件**
 - **R2降格セル（r2_shadow_demoted_cell）** が scalp 系全体で合計 **1,682件**（TOP15中5件）を占め最大ブロック群。scalp・scalp_eur・daytrade_1h_usdchf・scalp_5m_gbp・scalp_5m・scalp_5m_eur が該当
 
+### 2026-12-02 (Post-London Report)
+| PnL | **¥0** |
+| 勝率（WR） | **N/A** |
+| PnL | ¥0 | ¥0 |
+| WR | N/A | N/A |
+### 推奨戦略配分
+| 戦略 | 推奨 | 根拠 |
+| scalp系（全般） | **NO ACTION推奨** | r2_shadow_demoted_cellが2,000件超えでR2降格状態の実需なし |
+| daytrade_gbpjpy | **NO ACTION推奨** | gbp_asia_flash_crash 234件発動 — ガード継続中 |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
