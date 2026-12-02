@@ -243,7 +243,8 @@ def test_main_refuses_outcome_stats_outside_frozen_window(tmp_path, capsys):
     """凍結窓の外で outcome 統計を出す経路は fail-closed (現データでの再測定は禁止)."""
     cache = tmp_path / "c.json"
     cache.write_text(json.dumps({"window": [_closed(entry_time="2026-10-01T13:00:00+00:00")],
-                                 "calib": []}))
+                                 "calib": [], "window_from": "2026-04-15",
+                                 "window_to": "2026-12-02"}))
     rc = M.main(["--cache", str(cache), "--window-to", "2026-12-02"])
     assert rc == 2
     assert "refused" in capsys.readouterr().err
@@ -264,3 +265,35 @@ def test_main_default_window_is_frozen_prereg_window(tmp_path, capsys):
                                  "calib": [_closed(entry_time="2026-04-10T13:00:00+00:00")]}))
     assert M.main(["--cache", str(cache)]) == 0
     assert "## P1/P2" in capsys.readouterr().out
+
+
+def test_main_refuses_window_outside_cache_coverage(tmp_path, capsys):
+    """PR #395 Codex P2: 凍結窓で fetch した cache に広い窓を渡すと欠けた日付が 0 行に見える.
+
+    metadata の無い旧 cache は凍結窓扱い、metadata ありは記録された被覆で判定する。
+    """
+    legacy = tmp_path / "legacy.json"
+    legacy.write_text(json.dumps({"window": [_closed(entry_time="2026-06-15T13:00:00+00:00")],
+                                  "calib": []}))
+    rc = M.main(["--cache", str(legacy), "--window-to", "2026-12-02",
+                 "--count-only", "--stratum", "livecell-2026-09-02"])
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "refused" in err and "2026-09-01" in err and "--fetch" in err
+    # 凍結窓そのものは旧 cache でも通る
+    assert M.main(["--cache", str(legacy), "--count-only",
+                   "--stratum", "livecell-2026-09-02"]) == 0
+    capsys.readouterr()
+    # metadata ありで被覆が狭い cache も拒否
+    narrow = tmp_path / "narrow.json"
+    narrow.write_text(json.dumps({"window": [], "calib": [], "window_from": "2026-09-02",
+                                  "window_to": "2026-10-31"}))
+    rc = M.main(["--cache", str(narrow), "--window-from", "2026-09-02",
+                 "--window-to", "2026-12-02", "--count-only",
+                 "--stratum", "livecell-2026-09-02"])
+    assert rc == 2
+    assert "2026-10-31" in capsys.readouterr().err
+    # 被覆内の部分窓は通る
+    assert M.main(["--cache", str(narrow), "--window-from", "2026-09-02",
+                   "--window-to", "2026-10-15", "--count-only",
+                   "--stratum", "livecell-2026-09-02"]) == 0

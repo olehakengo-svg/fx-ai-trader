@@ -281,6 +281,7 @@ registry `alpha-scan-b7-b8-livecell-recheck` の 11-30 期日評価 (12-01) で�
 - `--count-only`: ブロック × 層の **N のみ**。`summarize` / `verdict_for` を呼ばないことを tests で pin (`tests/test_alpha_scan_block_recalibration.py`)
 - `--stratum livecell-2026-09-02`: §7 Post-hoc 層の復元 (名前に凍結日、以後不変)。09-02 時点の `_AGG_KELLY_GATE_MINLOT_BYPASS_TYPES` (commit c41a4bdca、12 種) + PAIR_PROMOTED の 3 entry_type (bb_squeeze / doji / donchian) = 15 entry_type の **entry_type 一致 (instrument 非限定)**
 - `--stratum-json <path>`: 新 pre-reg が層定義 (`{"name", "entry_types", "cells"}`) を decisions/ に凍結して渡す経路。tool の `STRATA` は書き換えない (層 = 時変の代理)
+- cache の被覆検査 (PR #395 Codex P2): cache に記録された `window_from/to` (無い旧 cache は凍結窓扱い) が要求窓を含まなければ rc=2 で `--fetch` を要求 — 欠けた日付を 0 行と数えて層の N を閾値未満に見せない
 - 凍結窓の外で outcome 統計を出す経路は **fail-closed** (`--allow-outcome-outside-prereg-window` は新 pre-reg LOCK 後にだけ使う)
 
 ### 陽性対照 (凍結窓 2026-04-15..09-01、clean shadow)

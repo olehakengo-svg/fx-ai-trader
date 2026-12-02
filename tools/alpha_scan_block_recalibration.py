@@ -459,6 +459,19 @@ def main(argv=None) -> int:
 
     with open(args.cache) as fh:
         blob = json.load(fh)
+    # cache の被覆検査 (PR #395 Codex P2): 凍結窓で fetch した cache に広い窓を渡すと
+    # 欠けた日付が「行なし」として黙って数えられ、層の N が閾値未満に見える。
+    # 被覆外は拒否して --fetch を要求する。metadata の無い旧 cache (2026-12-02 以前の
+    # fetch) は凍結窓そのものとして解釈する。
+    cov_from = blob.get("window_from") or WINDOW_FROM
+    cov_to = blob.get("window_to") or WINDOW_TO
+    if not (cov_from <= args.window_from and args.window_to <= cov_to):
+        sys.stderr.write(
+            f"refused: cache {args.cache} の被覆は {cov_from}..{cov_to} "
+            f"(metadata{'なし = 凍結窓扱い' if not blob.get('window_to') else ''}) で、"
+            f"要求窓 {args.window_from}..{args.window_to} を含まない — "
+            "--fetch で要求窓以上を取り直せ (欠けた日付を 0 行と数えない)\n")
+        return 2
     win = in_window(clean_rows(blob["window"]), args.window_from, args.window_to)
     cal = clean_rows(blob["calib"])
 
