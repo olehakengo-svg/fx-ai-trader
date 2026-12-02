@@ -6714,6 +6714,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 | scalp系（全般） | **NO ACTION推奨** | r2_shadow_demoted_cellが2,000件超えでR2降格状態の実需なし |
 | daytrade_gbpjpy | **NO ACTION推奨** | gbp_asia_flash_crash 234件発動 — ガード継続中 |
 
+### 2026-12-02 (Pre-Tokyo Briefing)
+前日（2026-12-01）は `usdjpy_carry_dip_accumulator / USD_JPY` 1件のみ約定。PnL **+2.0 pip**、WR **100%**（N=1）。Cutoff後累計はN=2、WR=50.0%、EV=−8.10と損失重心。東京・ロンドン・NYの3セッションを通じてLIVE fill = 0（OANDA転送率 **0%**）。
+| Strategy | Pair | N | WR% | EV | PnL | 判定 |
+> **統計的位置付け**: N=2 は「データなし」領域。EV・WRは参考値にも満たない。判断保留。N=30到達まで **28件不足**。
+- Cutoff後50件すべてがSKIPされており、実口座への転送は皆無
+- Block内訳の最多は `shadow_tracking`（15件）＋`shadow_tracking`派生（2件）= **実質17件がシャドウトラッキングで遮断**
+- `agg_kelly=−0.223<0` による遮断が2件継続 — kelly算出の入力となる窓統計がマイナス域に固定されており、今日も同条件が継続する可能性が高い
+- agg_kelly<0 の状態が継続している間はOANDA昇格判断を凍結する
+- r2_shadow_demoted_cell が全体ブロックの主因である以上、shadow系セルのパフォーマンス蓄積が解消されない限り稼働率は上がらない。**現状を維持しつつ観察継続**
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
