@@ -6684,6 +6684,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 | 本日累計PnL | **+2.0 pips** |
 | WR | **100%（N=1）** |
 
+### 2026-12-02 (Pre-Tokyo Briefing)
+前日（2026-12-01）の執行トレードは **1件のみ**（`usdjpy_carry_dip_accumulator` / USD_JPY BUY）、PnL **+2.0 pip**、WR **100%**。システム全体として有意な取引活動は発生せず、実質的な「休眠セッション」。DD防御0.2xモードが継続中であり、ロットが大幅に抑制された状態。
+| Strategy | Pair | N | WR% | EV | PnL | 判定 |
+> **統計的留意**: N=2 はデータなしと同義。EV −8.10 はシグナルではなく誤差。判断保留が唯一の正当な態度。N=30 到達まで昇格・降格判定は行わない。
+- `r2_shadow_demoted_cell` ブロックが支配的である以上、**Scalp系の実行機会は構造的に制限されている**。レジームが TRENDING に転換しない限り、同傾向が継続すると想定する。
+- `order_bar_dedup` によるDT系ブロックは、**同一バー内での重複シグナルが多発している証拠**。強いトレンドシグナルが出ていない（レンジ環境）ことと整合的。
+- `rnb_usdjpy:no_signal` 2,365件は、`rnb_usdjpy`戦略がUSD_JPY RANGINGレジーム（ATR%ile 34%）下でシグナル生成条件を満たせていないことの直接的反映。
+- **USD_JPY ATR%ile 34%は低位**。もし東京セッションで経済指標等をトリガーとしてATRが上昇した場合、`rnb_usdjpy`のシグナル条件が満たされ始める可能性あり → ブロックカウントの急減を本日午前に監視。
+- **GBP_JPY ATR%ile 66%**は上位寄りで不安定。欧州オープンでbreakout方向へのdedup解除の可否を注視。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
