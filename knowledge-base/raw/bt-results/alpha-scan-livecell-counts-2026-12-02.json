@@ -1,0 +1,353 @@
+{
+ "_comment": "count-only (outcome 非読) 層別 N。tools/alpha_scan_block_recalibration.py --count-only --stratum livecell-2026-09-02、fetch 2026-12-02 ~02:30Z、registry alpha-scan-b7-b8-livecell-recheck 先行条件 (i) の陽性対照 + fresh 窓 readout",
+ "windows": {
+  "positive_control_prereg_window": {
+   "count_only": true,
+   "n_window": 11840,
+   "n_shadow": 11548,
+   "n_live": 292,
+   "blocks": [
+    {
+     "block": "B1",
+     "name": "session_pair(EUR_USD_Tokyo)",
+     "n_shadow": 241,
+     "strata": {
+      "livecell-2026-09-02": 6
+     }
+    },
+    {
+     "block": "B2",
+     "name": "session_pair(EUR_USD_Late_NY)",
+     "n_shadow": 183,
+     "strata": {
+      "livecell-2026-09-02": 3
+     }
+    },
+    {
+     "block": "B3",
+     "name": "alpha_scan(EUR_USD_SELL)",
+     "n_shadow": 1404,
+     "strata": {
+      "livecell-2026-09-02": 26
+     }
+    },
+    {
+     "block": "B4",
+     "name": "alpha_scan(RANGE_SELL)",
+     "n_shadow": 959,
+     "strata": {
+      "livecell-2026-09-02": 22
+     }
+    },
+    {
+     "block": "B5",
+     "name": "alpha_scan(TREND_BULL_BUY)",
+     "n_shadow": 606,
+     "strata": {
+      "livecell-2026-09-02": 18
+     }
+    },
+    {
+     "block": "B6",
+     "name": "alpha_scan(H11_EUR_USD)",
+     "n_shadow": 146,
+     "strata": {
+      "livecell-2026-09-02": 5
+     }
+    },
+    {
+     "block": "B7",
+     "name": "alpha_scan(H13_USD_JPY)",
+     "n_shadow": 327,
+     "strata": {
+      "livecell-2026-09-02": 17
+     }
+    },
+    {
+     "block": "B8",
+     "name": "alpha_scan(H16-20_USD_JPY)",
+     "n_shadow": 675,
+     "strata": {
+      "livecell-2026-09-02": 26
+     }
+    },
+    {
+     "block": "B9",
+     "name": "alpha_scan(BUY_TREND_BEAR)",
+     "n_shadow": 875,
+     "strata": {
+      "livecell-2026-09-02": 9
+     }
+    },
+    {
+     "block": "B10",
+     "name": "alpha_scan(H7-8_EUR_USD)",
+     "n_shadow": 423,
+     "strata": {
+      "livecell-2026-09-02": 10
+     }
+    }
+   ],
+   "strata": {
+    "livecell-2026-09-02": {
+     "n_shadow": 462,
+     "by_entry_type": {
+      "donchian_momentum_breakout": 182,
+      "vix_carry_unwind": 107,
+      "bb_squeeze_breakout": 91,
+      "doji_breakout": 39,
+      "kalman_d7_po_dn_flip": 11,
+      "price_shock_rev_aud_jpy_h1_long": 9,
+      "sweep_reversion_eurgbp_late": 8,
+      "price_shock_rev_eur_gbp_h1_long": 7,
+      "usdjpy_carry_dip_accumulator": 5,
+      "weekend_gap_fade": 2,
+      "price_shock_rev_nzd_jpy_h1_long": 1
+     },
+     "by_month": {
+      "2026-04": 94,
+      "2026-05": 83,
+      "2026-06": 39,
+      "2026-07": 137,
+      "2026-08": 106,
+      "2026-09": 3
+     }
+    }
+   },
+   "window_from": "2026-04-15",
+   "window_to": "2026-09-01"
+  },
+  "post_freeze_fresh": {
+   "count_only": true,
+   "n_window": 4281,
+   "n_shadow": 4238,
+   "n_live": 43,
+   "blocks": [
+    {
+     "block": "B1",
+     "name": "session_pair(EUR_USD_Tokyo)",
+     "n_shadow": 84,
+     "strata": {
+      "livecell-2026-09-02": 7
+     }
+    },
+    {
+     "block": "B2",
+     "name": "session_pair(EUR_USD_Late_NY)",
+     "n_shadow": 63,
+     "strata": {
+      "livecell-2026-09-02": 2
+     }
+    },
+    {
+     "block": "B3",
+     "name": "alpha_scan(EUR_USD_SELL)",
+     "n_shadow": 542,
+     "strata": {
+      "livecell-2026-09-02": 59
+     }
+    },
+    {
+     "block": "B4",
+     "name": "alpha_scan(RANGE_SELL)",
+     "n_shadow": 317,
+     "strata": {
+      "livecell-2026-09-02": 45
+     }
+    },
+    {
+     "block": "B5",
+     "name": "alpha_scan(TREND_BULL_BUY)",
+     "n_shadow": 200,
+     "strata": {
+      "livecell-2026-09-02": 10
+     }
+    },
+    {
+     "block": "B6",
+     "name": "alpha_scan(H11_EUR_USD)",
+     "n_shadow": 48,
+     "strata": {
+      "livecell-2026-09-02": 7
+     }
+    },
+    {
+     "block": "B7",
+     "name": "alpha_scan(H13_USD_JPY)",
+     "n_shadow": 91,
+     "strata": {
+      "livecell-2026-09-02": 19
+     }
+    },
+    {
+     "block": "B8",
+     "name": "alpha_scan(H16-20_USD_JPY)",
+     "n_shadow": 218,
+     "strata": {
+      "livecell-2026-09-02": 19
+     }
+    },
+    {
+     "block": "B9",
+     "name": "alpha_scan(BUY_TREND_BEAR)",
+     "n_shadow": 225,
+     "strata": {
+      "livecell-2026-09-02": 6
+     }
+    },
+    {
+     "block": "B10",
+     "name": "alpha_scan(H7-8_EUR_USD)",
+     "n_shadow": 199,
+     "strata": {
+      "livecell-2026-09-02": 22
+     }
+    }
+   ],
+   "strata": {
+    "livecell-2026-09-02": {
+     "n_shadow": 426,
+     "by_entry_type": {
+      "bb_squeeze_breakout": 171,
+      "donchian_momentum_breakout": 94,
+      "vix_carry_unwind": 91,
+      "doji_breakout": 37,
+      "kalman_d7_po_dn_flip": 11,
+      "sweep_reversion_eurgbp_late": 10,
+      "price_shock_rev_eur_gbp_h1_long": 4,
+      "usdjpy_carry_dip_accumulator": 4,
+      "weekend_gap_fade": 3,
+      "price_shock_rev_aud_jpy_h1_long": 1
+     },
+     "by_month": {
+      "2026-09": 151,
+      "2026-10": 151,
+      "2026-11": 115,
+      "2026-12": 9
+     }
+    }
+   },
+   "window_from": "2026-09-02",
+   "window_to": "2026-12-02"
+  },
+  "cumulative": {
+   "count_only": true,
+   "n_window": 16121,
+   "n_shadow": 15786,
+   "n_live": 335,
+   "blocks": [
+    {
+     "block": "B1",
+     "name": "session_pair(EUR_USD_Tokyo)",
+     "n_shadow": 325,
+     "strata": {
+      "livecell-2026-09-02": 13
+     }
+    },
+    {
+     "block": "B2",
+     "name": "session_pair(EUR_USD_Late_NY)",
+     "n_shadow": 246,
+     "strata": {
+      "livecell-2026-09-02": 5
+     }
+    },
+    {
+     "block": "B3",
+     "name": "alpha_scan(EUR_USD_SELL)",
+     "n_shadow": 1946,
+     "strata": {
+      "livecell-2026-09-02": 85
+     }
+    },
+    {
+     "block": "B4",
+     "name": "alpha_scan(RANGE_SELL)",
+     "n_shadow": 1276,
+     "strata": {
+      "livecell-2026-09-02": 67
+     }
+    },
+    {
+     "block": "B5",
+     "name": "alpha_scan(TREND_BULL_BUY)",
+     "n_shadow": 806,
+     "strata": {
+      "livecell-2026-09-02": 28
+     }
+    },
+    {
+     "block": "B6",
+     "name": "alpha_scan(H11_EUR_USD)",
+     "n_shadow": 194,
+     "strata": {
+      "livecell-2026-09-02": 12
+     }
+    },
+    {
+     "block": "B7",
+     "name": "alpha_scan(H13_USD_JPY)",
+     "n_shadow": 418,
+     "strata": {
+      "livecell-2026-09-02": 36
+     }
+    },
+    {
+     "block": "B8",
+     "name": "alpha_scan(H16-20_USD_JPY)",
+     "n_shadow": 893,
+     "strata": {
+      "livecell-2026-09-02": 45
+     }
+    },
+    {
+     "block": "B9",
+     "name": "alpha_scan(BUY_TREND_BEAR)",
+     "n_shadow": 1100,
+     "strata": {
+      "livecell-2026-09-02": 15
+     }
+    },
+    {
+     "block": "B10",
+     "name": "alpha_scan(H7-8_EUR_USD)",
+     "n_shadow": 622,
+     "strata": {
+      "livecell-2026-09-02": 32
+     }
+    }
+   ],
+   "strata": {
+    "livecell-2026-09-02": {
+     "n_shadow": 888,
+     "by_entry_type": {
+      "donchian_momentum_breakout": 276,
+      "bb_squeeze_breakout": 262,
+      "vix_carry_unwind": 198,
+      "doji_breakout": 76,
+      "kalman_d7_po_dn_flip": 22,
+      "sweep_reversion_eurgbp_late": 18,
+      "price_shock_rev_eur_gbp_h1_long": 11,
+      "price_shock_rev_aud_jpy_h1_long": 10,
+      "usdjpy_carry_dip_accumulator": 9,
+      "weekend_gap_fade": 5,
+      "price_shock_rev_nzd_jpy_h1_long": 1
+     },
+     "by_month": {
+      "2026-04": 94,
+      "2026-05": 83,
+      "2026-06": 39,
+      "2026-07": 137,
+      "2026-08": 106,
+      "2026-09": 154,
+      "2026-10": 151,
+      "2026-11": 115,
+      "2026-12": 9
+     }
+    }
+   },
+   "window_from": "2026-04-15",
+   "window_to": "2026-12-02"
+  }
+ }
+}

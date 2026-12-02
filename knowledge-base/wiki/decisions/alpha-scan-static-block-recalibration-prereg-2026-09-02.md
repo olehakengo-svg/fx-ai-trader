@@ -267,3 +267,38 @@ B7 の instrument scoping 除去 / `BONFERRONI_M` をブロック数と乖離さ
 - **2026-09-01 の「静的 hour block が NY live を削っている」仮説は、全母集団水準では反証された**。
   live 頻度問題の主因はセル構成 (6 月世代の R2 demote) に確定し、
   hour block は容疑者リストから外れる — ただし live 可能セル層 (N=17/26) は未決着
+
+---
+
+## §8 層別 count-only 読み手 (2026-12-02、autopilot、rule:R3 tool / live 非接触)
+
+registry `alpha-scan-b7-b8-livecell-recheck` の 11-30 期日評価 (12-01) で、本 tool の窓が §2 の凍結値
+(`WINDOW_TO=2026-09-01`) に固定され、§7 Post-hoc 層の N 計数器も未実装 (09-02 は手計算) だったため
+「蓄積で層の N が増える → 期日に再実行」という到達経路が tool 仕様と矛盾していた。先行条件 (i) を着地させた。
+
+### 読み手 (outcome 非読)
+- `--window-from / --window-to`: `entry_time` (UTC) の日付 ∈ [from, to] (両端含む = API `date_to+T23:59:59` と同義)。既定は §2 凍結値 = 既存の呼び出しは挙動不変 (凍結窓の full report は 09-02 artifact と **bit-identical**)
+- `--count-only`: ブロック × 層の **N のみ**。`summarize` / `verdict_for` を呼ばないことを tests で pin (`tests/test_alpha_scan_block_recalibration.py`)
+- `--stratum livecell-2026-09-02`: §7 Post-hoc 層の復元 (名前に凍結日、以後不変)。09-02 時点の `_AGG_KELLY_GATE_MINLOT_BYPASS_TYPES` (commit c41a4bdca、12 種) + PAIR_PROMOTED の 3 entry_type (bb_squeeze / doji / donchian) = 15 entry_type の **entry_type 一致 (instrument 非限定)**
+- `--stratum-json <path>`: 新 pre-reg が層定義 (`{"name", "entry_types", "cells"}`) を decisions/ に凍結して渡す経路。tool の `STRATA` は書き換えない (層 = 時変の代理)
+- 凍結窓の外で outcome 統計を出す経路は **fail-closed** (`--allow-outcome-outside-prereg-window` は新 pre-reg LOCK 後にだけ使う)
+
+### 陽性対照 (凍結窓 2026-04-15..09-01、clean shadow)
+層 N=**462** / B7 **17** / B8 **26** / 内訳 donchian 182 / vix 107 / bb_squeeze 91 / doji 39 — §7 表と完全一致。
+候補定義のうち cell 一致版 (PAIR_PROMOTED を cell で絞る) は N=264 / B7 12 / B8 14 で不一致 → §7 の層は entry_type 一致だったと確定。
+
+### count-only readout (fetch 2026-12-02 ~02:30Z、`raw/bt-results/alpha-scan-livecell-counts-2026-12-02.json`)
+| 窓 | clean 行 (shadow / live) | 層 N | B7 | B8 | 層の主成分 |
+|---|---|---|---|---|---|
+| 凍結窓 04-15..09-01 | 11,840 (11,548 / 292) | 462 | 17 | 26 | donchian 182 / vix 107 / bb_squeeze 91 |
+| **fresh 09-02..12-02 (92 日)** | 4,281 (4,238 / 43) | 426 | **19** | **19** | bb_squeeze 171 / donchian 94 / vix 91 |
+| 累積 04-15..12-02 | 16,121 (15,786 / 335) | 888 | 36 | 45 | — |
+
+- fresh 窓は **B7 19 / B8 19 < 30**。累積 36 / 45 は §7 で outcome 既観測の 17 / 26 行を含むため **OOS estimand にならない** — 次 pre-reg の母集団候補は fresh 行のみ
+- fresh 蓄積率 ≈ 0.21 本/日 (両ブロック) → 09-02 定義のままなら fresh N≥30 は 2027-01 下旬見込み。registry deadline 2027-02-28 は**不変** (再武装も前倒しもしない)
+- 層の主成分が donchian → bb_squeeze に移動 = 層が時変であることを count で確認。09-02 定義は ps ×5 demote (10-10) / kalman ×3 live 停止 (10-30) で「現在 live 可能」を表さない
+- **EV / WR / p は読んでいない** (count-only モードは構造的に出せない)
+
+### 残る先行条件 (ii)
+新 pre-reg DRAFT で層定義を観測前に凍結する: primary estimand = fresh 窓 × 凍結層 (`--stratum-json` で渡す)、Bonferroni m=2 (B7/B8)、shadow BE/Trail 楽観バイアスの friction 調整、N≥30 到達時 1 回限り。起草は本 tool と独立 (R5 の能動ライン計数に影響するため、起草日は台帳・registry に日付付きで残す)。
+**ブロックは不変 — 解除は R1 のみ。**

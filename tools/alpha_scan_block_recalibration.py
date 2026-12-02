@@ -12,6 +12,15 @@ pre-reg: knowledge-base/wiki/decisions/alpha-scan-static-block-recalibration-pre
 使い方:
     python3 tools/alpha_scan_block_recalibration.py --fetch --cache /tmp/asb.json
     python3 tools/alpha_scan_block_recalibration.py --cache /tmp/asb.json
+
+層別 count-only 読み手 (2026-12-02、registry `alpha-scan-b7-b8-livecell-recheck`
+の先行条件 (i)。outcome 非読 = N だけを出す。pre-reg 凍結窓の外で outcome 統計を
+出す経路は fail-closed):
+    python3 tools/alpha_scan_block_recalibration.py --fetch --cache /tmp/asb_wide.json \
+        --window-to 2026-12-02 --count-only --stratum livecell-2026-09-02
+    python3 tools/alpha_scan_block_recalibration.py --cache /tmp/asb_wide.json \
+        --window-from 2026-09-02 --window-to 2026-12-02 --count-only \
+        --stratum-json knowledge-base/wiki/decisions/<frozen-stratum>.json
 """
 from __future__ import annotations
 
@@ -57,6 +66,35 @@ LIVE_TIER_EXEMPT_CELLS = {
     ("donchian_momentum_breakout", "NZD_USD"),
 }
 
+# ─────────────────── 層 (stratum) 定義 — count-only 読み手用 ───────────────────
+# 層は「時変の代理」(その時点の bypass / PROMOTED 集合) なので、名前に凍結日を含め
+# **以後書き換えない**。新しい層は新しい名前 (または --stratum-json の凍結ファイル) で足す。
+# spec: {"entry_types": frozenset[str], "cells": frozenset[(entry_type, instrument)]}
+#   行は entry_type ∈ entry_types **または** (entry_type, instrument) ∈ cells で層に入る。
+STRATA = {
+    # pre-reg §7 Post-hoc「live 転送が現に可能なセル (min-lot bypass 9 + kalman 3 +
+    # PAIR_PROMOTED 3) = 462 行」の復元 (2026-12-02)。09-02 時点の
+    # _AGG_KELLY_GATE_MINLOT_BYPASS_TYPES (commit c41a4bdca、12 種) + PAIR_PROMOTED
+    # の 3 entry_type (bb_squeeze / doji / donchian)。**entry_type 一致 (instrument
+    # 非限定)** — 陽性対照: 窓 2026-04-15..09-01 の clean shadow で N=462 / B7 17 /
+    # B8 26 / donchian 182 / vix 107 / bb_squeeze 91 を再現 (cell 一致版は N=264 で
+    # 不一致)。ps ×5 は 10-10 demote、kalman ×3 は 10-30 live 停止済 = この層は
+    # もはや「現在 live 可能」を表さない。次 readout の primary estimand は新 pre-reg
+    # が観測前に別名で凍結する (本層は 09-02 値との接続専用)。
+    "livecell-2026-09-02": {
+        "entry_types": frozenset({
+            "vix_carry_unwind", "usdjpy_carry_dip_accumulator",
+            "sweep_reversion_eurgbp_late", "weekend_gap_fade",
+            "price_shock_rev_eur_gbp_h1_long", "price_shock_rev_eur_aud_h1_long",
+            "price_shock_rev_usd_cad_h1_long", "price_shock_rev_nzd_jpy_h1_long",
+            "price_shock_rev_aud_jpy_h1_long",
+            "kalman_d7_po_dn_flip", "kalman_d7_ema75_break", "kalman_d7_trail_atr",
+            "bb_squeeze_breakout", "doji_breakout", "donchian_momentum_breakout",
+        }),
+        "cells": frozenset(),
+    },
+}
+
 
 # ─────────────────────────── data ───────────────────────────
 def fetch_trades(base_url: str, date_from: str, date_to: str,
@@ -88,7 +126,7 @@ def fetch_trades(base_url: str, date_from: str, date_to: str,
     return out
 
 
-def _utc_hour(row: dict):
+def _utc_dt(row: dict):
     ts = row.get("entry_time")
     if not ts:
         return None
@@ -98,7 +136,30 @@ def _utc_hour(row: dict):
         return None
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc).hour
+    return dt.astimezone(timezone.utc)
+
+
+def _utc_hour(row: dict):
+    dt = _utc_dt(row)
+    return None if dt is None else dt.hour
+
+
+def in_window(rows: list[dict], date_from: str, date_to: str) -> list[dict]:
+    """entry_time (UTC) の日付 ∈ [date_from, date_to] (両端含む).
+
+    API の `date_to` は `+T23:59:59` で包含 (demo_db.get_trade_log) — 同じ意味を
+    cache 側にも適用し、広い cache から窓を切り出せるようにする。entry_time が
+    解釈できない行は窓に入れない (hour も取れない = どのブロックにも当たらない)。
+    """
+    out = []
+    for r in rows:
+        dt = _utc_dt(r)
+        if dt is None:
+            continue
+        d = dt.strftime("%Y-%m-%d")
+        if date_from <= d <= date_to:
+            out.append(r)
+    return out
 
 
 def _regime_type(row: dict):
@@ -271,27 +332,153 @@ def build_report(window_rows: list[dict], calib_rows: list[dict]) -> dict:
             "calib_types": sorted(calib_types)}
 
 
+# ─────────────────── 層別 count-only (outcome 非読) ───────────────────
+def stratum_member(row: dict, spec: dict) -> bool:
+    et = row.get("entry_type")
+    return (et in spec.get("entry_types", ()) or
+            (et, row.get("instrument")) in spec.get("cells", ()))
+
+
+def load_stratum_json(path: str) -> tuple[str, dict]:
+    """凍結ファイル {"name": str, "entry_types": [..], "cells": [[et, inst], ..]} を読む.
+
+    新 pre-reg は層定義をこの形式で decisions/ に置き、tool 側の STRATA を書き換えない
+    (層 = 時変の代理 → 観測前に凍結した定義をファイルで渡す)。
+    """
+    with open(path) as fh:
+        d = json.load(fh)
+    name = d.get("name") or path
+    spec = {
+        "entry_types": frozenset(d.get("entry_types") or ()),
+        "cells": frozenset(tuple(c) for c in (d.get("cells") or ())),
+    }
+    if not spec["entry_types"] and not spec["cells"]:
+        raise ValueError(f"stratum {name}: entry_types / cells が両方空")
+    return name, spec
+
+
+def build_counts(window_rows: list[dict], strata: dict) -> dict:
+    """ブロック × 層の **N のみ** を数える (outcome / pnl_pips には触れない).
+
+    registry `alpha-scan-b7-b8-livecell-recheck` の到達経路「層の N が両方 >=30 に
+    到達したか」を、現データで outcome 統計を再計算せずに読むための読み手。
+    `summarize` / `verdict_for` は呼ばない (呼ばないことを tests で pin)。
+    """
+    shadow = [r for r in window_rows if not is_live(r)]
+    live = [r for r in window_rows if is_live(r)]
+    strata_rows = {name: [r for r in shadow if stratum_member(r, spec)]
+                   for name, spec in strata.items()}
+    blocks = []
+    for bid, name, fn, _, _ in BLOCKS:
+        hit = [r for r in shadow if fn(r)]
+        blocks.append({
+            "block": bid, "name": name, "n_shadow": len(hit),
+            "strata": {sname: sum(1 for r in srows if fn(r))
+                       for sname, srows in strata_rows.items()},
+        })
+    strata_out = {}
+    for sname, srows in strata_rows.items():
+        by_et: dict = {}
+        by_month: dict = {}
+        for r in srows:
+            by_et[r.get("entry_type")] = by_et.get(r.get("entry_type"), 0) + 1
+            m = (_utc_dt(r) or datetime(1970, 1, 1, tzinfo=timezone.utc)).strftime("%Y-%m")
+            by_month[m] = by_month.get(m, 0) + 1
+        strata_out[sname] = {
+            "n_shadow": len(srows),
+            "by_entry_type": dict(sorted(by_et.items(), key=lambda kv: -kv[1])),
+            "by_month": dict(sorted(by_month.items())),
+        }
+    return {"count_only": True, "n_window": len(window_rows),
+            "n_shadow": len(shadow), "n_live": len(live),
+            "blocks": blocks, "strata": strata_out}
+
+
+def print_counts(rep: dict, window_from: str, window_to: str) -> None:
+    names = list(rep["strata"].keys())
+    print(f"# COUNT-ONLY (outcome 非読)  window {window_from}..{window_to}  "
+          f"rows(clean) {rep['n_window']}  shadow={rep['n_shadow']} live={rep['n_live']}")
+    hdr = f"{'blk':<4} {'name':<32} {'N_shadow':>8}"
+    for n in names:
+        hdr += f" {n[:26]:>26}"
+    print(hdr)
+    for b in rep["blocks"]:
+        line = f"{b['block']:<4} {b['name']:<32} {b['n_shadow']:>8}"
+        for n in names:
+            line += f" {b['strata'][n]:>26}"
+        print(line)
+    for n in names:
+        st = rep["strata"][n]
+        print()
+        print(f"## stratum {n}: shadow N={st['n_shadow']}")
+        print("  by_entry_type: " + ", ".join(f"{k}={v}" for k, v in st["by_entry_type"].items()))
+        print("  by_month: " + ", ".join(f"{k}={v}" for k, v in st["by_month"].items()))
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fetch", action="store_true")
     ap.add_argument("--cache", default="/tmp/alpha_scan_blocks.json")
     ap.add_argument("--base-url", default=BASE_URL)
     ap.add_argument("--json-out", default="")
+    ap.add_argument("--window-from", default=WINDOW_FROM,
+                    help="entry_time 窓の始端 (UTC 日付、含む)。既定 = pre-reg §2 凍結値")
+    ap.add_argument("--window-to", default=WINDOW_TO,
+                    help="entry_time 窓の終端 (UTC 日付、含む)。既定 = pre-reg §2 凍結値")
+    ap.add_argument("--count-only", action="store_true",
+                    help="ブロック × 層の N のみ (outcome 非読)。凍結窓外はこのモードのみ")
+    ap.add_argument("--stratum", action="append", default=[],
+                    help=f"名前付き層 (繰り返し可): {sorted(STRATA)}")
+    ap.add_argument("--stratum-json", action="append", default=[],
+                    help="凍結ファイルの層 (繰り返し可)。形式は load_stratum_json 参照")
+    ap.add_argument("--allow-outcome-outside-prereg-window", action="store_true",
+                    help="凍結窓以外で outcome 統計を出す (新 pre-reg LOCK 後にだけ使う)")
     args = ap.parse_args(argv)
 
+    frozen_window = (args.window_from == WINDOW_FROM and args.window_to == WINDOW_TO)
+    if (not args.count_only and not frozen_window
+            and not args.allow_outcome_outside_prereg_window):
+        sys.stderr.write(
+            "refused: pre-reg 凍結窓 "
+            f"{WINDOW_FROM}..{WINDOW_TO} の外で outcome 統計を出すには "
+            "--count-only (N のみ) か、新 pre-reg LOCK 後の "
+            "--allow-outcome-outside-prereg-window が要る "
+            "(registry alpha-scan-b7-b8-livecell-recheck: 現データでの再測定は禁止)\n")
+        return 2
+
     if args.fetch:
-        sys.stderr.write(f"fetching window {WINDOW_FROM}..{WINDOW_TO}\n")
-        win = fetch_trades(args.base_url, WINDOW_FROM, WINDOW_TO)
+        sys.stderr.write(f"fetching window {args.window_from}..{args.window_to}\n")
+        win = fetch_trades(args.base_url, args.window_from, args.window_to)
         sys.stderr.write(f"fetching calib {CALIB_FROM}..{CALIB_TO}\n")
         cal = fetch_trades(args.base_url, CALIB_FROM, CALIB_TO)
         with open(args.cache, "w") as fh:
-            json.dump({"window": win, "calib": cal}, fh)
+            json.dump({"window": win, "calib": cal,
+                       "window_from": args.window_from,
+                       "window_to": args.window_to}, fh)
         sys.stderr.write(f"cached {len(win)} window / {len(cal)} calib rows\n")
 
     with open(args.cache) as fh:
         blob = json.load(fh)
-    win = clean_rows(blob["window"])
+    win = in_window(clean_rows(blob["window"]), args.window_from, args.window_to)
     cal = clean_rows(blob["calib"])
+
+    if args.count_only:
+        strata = {}
+        for name in args.stratum:
+            if name not in STRATA:
+                sys.stderr.write(f"unknown stratum {name!r}; known: {sorted(STRATA)}\n")
+                return 2
+            strata[name] = STRATA[name]
+        for path in args.stratum_json:
+            name, spec = load_stratum_json(path)
+            strata[name] = spec
+        rep = build_counts(win, strata)
+        print_counts(rep, args.window_from, args.window_to)
+        if args.json_out:
+            with open(args.json_out, "w") as fh:
+                json.dump(rep, fh, indent=2, default=str)
+        return 0
+
     rep = build_report(win, cal)
 
     print(f"# window rows (clean): {len(win)}  shadow={rep['n_shadow']} live={rep['n_live']}")

@@ -1,5 +1,13 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-02 — feat(tools)+docs(KB): alpha_scan 静的ブロック再較正 tool に層別 count-only 読み手 — `--window-from/--window-to` + `--count-only` + 名前付き層 `livecell-2026-09-02` (09-02 §7 層の復元、陽性対照 462 / B7 17 / B8 26 完全再現) + `--stratum-json` + 凍結窓外 outcome fail-closed (registry `alpha-scan-b7-b8-livecell-recheck` 先行条件 (i)、rule:R3)
+
+- **問題**: 12-01 期日評価で tool の窓が pre-reg §2 凍結値 (`WINDOW_TO=2026-09-01`) に固定、§7 Post-hoc 層の N 計数器も未実装 (09-02 は手計算) = registry の到達経路「蓄積で層の N が増える → 期日に再実行」が tool 仕様と矛盾 (読み手不在型)。
+- **修正 (tools/alpha_scan_block_recalibration.py)**: `in_window()` (entry_time UTC 日付、両端含む = API `date_to+T23:59:59` と同義) / `build_counts()` (ブロック × 層の N のみ、`summarize`/`verdict_for` 非呼出) / `STRATA["livecell-2026-09-02"]` (09-02 時点 min-lot bypass 12 種 + PAIR_PROMOTED 3 entry_type = 15 種の **entry_type 一致・instrument 非限定**) / `load_stratum_json()` (新 pre-reg が層定義を decisions/ に凍結して渡す) / 凍結窓外で outcome 統計を出す経路は `--allow-outcome-outside-prereg-window` なしで rc=2。既定の窓は不変 = 凍結窓 full report は 09-02 artifact と bit-identical。tests +7 (42 passed)。
+- **陽性対照**: 凍結窓 clean shadow で層 N=462 / B7 17 / B8 26 / donchian 182 / vix 107 / bb_squeeze 91 = §7 表と完全一致 (cell 一致版は N=264 で不一致 → §7 の層は entry_type 一致と確定)。
+- **count-only readout (outcome 非読)**: fresh 窓 09-02..12-02 (92 日) 層 N=426 / **B7 19 / B8 19 (<30)**、累積 36 / 45 は 09-02 既観測行込みで OOS にならない。fresh 蓄積 ≈ 0.21 本/日 → fresh N≥30 は 2027-01 下旬見込み、deadline 2027-02-28 **不変**。層の主成分は donchian → bb_squeeze へ移動 (時変性を count で確認)。artifact `raw/bt-results/alpha-scan-livecell-counts-2026-12-02.json`、pre-reg doc §8。
+- **判断**: rule:R3 tool (live 経路 / lot / gate / registry predicate 非接触)。残る先行条件 (ii) = 新 pre-reg DRAFT で層定義を観測前に凍結 (未着手、R5 計数に影響するため起草日は日付付きで残す)。ブロックは不変 (解除は R1 のみ)。tools/ + registry JSON は ignoredPaths 外 = deploy 1 回。
+
 ## 2026-12-01 — docs(KB)+registry: 期日到来 7 entry の一括消化 — user 決裁期日 2 件 (統合パケット D1〜D12 / kalman D7) は無回答で「既定」を確定、readout 5 件 (hourblock N=8 stale / carry_dip R2 不成立 N=36 / wg G1 N=0 / E12 継続 / alpha B7-B8 到達経路欠陥) (rule:R3 記録のみ)
 
 - **user 決裁期日 (11-29)**: `integrated-decision-packet-d1-d12-user-response` → packet §2 表の「無回答時の既定」を全項目で確定 (packet §8-13、全項目「何も変えない」) / `kalman-d7-live-exit-disposition-user-decision` → (b′) 停止継続 (10-30 R2 執行済、packet §7)。両 entry resolved、再上程なし、執行ゼロ。
