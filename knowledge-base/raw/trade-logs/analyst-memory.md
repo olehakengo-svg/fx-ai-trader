@@ -6724,6 +6724,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 - agg_kelly<0 の状態が継続している間はOANDA昇格判断を凍結する
 - r2_shadow_demoted_cell が全体ブロックの主因である以上、shadow系セルのパフォーマンス蓄積が解消されない限り稼働率は上がらない。**現状を維持しつつ観察継続**
 
+### 2026-12-03 (Post-Tokyo Report)
+| セッション内 PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- Fidelity Cutoff後の**全モードでN=0（東京セッション）**。統計判断に足るデータなし。
+- 現在のブロックは設計通りの動作（R2降格・dedup・gbp_asia_flash_crash）。
+- DD防御 **0.2x Lot Mult ON**（EQ Peak比 ¥35,922 DD / 10%ライン）が稼働中。防御モード中の調整はリスク管理上不適切。
+- OANDA Live Rate **0%**（全50件SKIP）は既存のshadow_tracking起因であり、緊急対応を要する異常ではなく継続状態。
+### 戦略配分推奨
+| 戦略 | ペア | 推奨 | 理由 |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
