@@ -6753,6 +6753,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 > **主因分析**: 全ブロックが `shadow_tracking` 系統。これはデモシャドウ追跡中のポジションが昇格条件（N≥30 & EV≥1.0）を満たしていないため、OANDAへの実送信が抑止されている正常動作。`pair_demoted`（1件）は既降格ペアへのブロック、`shadow_emit_no_lot`（1件）はロット計算未確定によるブロック。いずれも意図的フィルタが機能している状態。
 > **NO ACTION推奨** — 本日はシステムの各フィルタ（r2降格セル、score_gate、order_bar_dedup、shadow_tracking）が意図通りに機能し、低品質シグナルを遮断した結果のゼロ執行。DD防御中（0.2x）の現状では過執行より過少執行の方が目標整合的。パラメータ変更・戦略降格・昇格判断いずれも、N≥30の閾値に達していない段階で介入すべきではない。
 
+### 2026-12-03 (Pre-Tokyo Briefing)
+- **前日（2026-12-02）トレード数: 0件** — PnL ±0、WR 計算不能
+- **Cutoff後累計（全期間）**: N=2、WR=50.0%、EV=−8.10、PnL=−16.2（`usdjpy_carry_dip_accumulator` / USD_JPY のみ）
+- DD防御0.2xが継続稼働中。現時点での実損益は台帳上 **−1,315.3p**（DD=¥35,922）
+| Strategy | Pair | N | WR% | EV | PnL | 判定 |
+> **注記**: N=2 は統計的有意性ゼロ。「データなし」として扱う。EV=−8.10 は数値として記録するが判断根拠にはならない。
+- **全50トレードがSKIP（OANDA転送率0%）**
+- Block理由の内訳: `shadow_tracking` 18件、`shadow_tracking(promo_block:pair_demoted)` 1件、`shadow_tracking(shadow_emit_no_lot)` 1件 — **全件がshadow_trackingに集約**
+- 現在の全戦略はshadowモード下でシグナルを生成しているが、昇格基準（N≥30 & EV≥1.0）に到達したペアが存在しないため本番転送なし
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
