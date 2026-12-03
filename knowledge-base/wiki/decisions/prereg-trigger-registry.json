@@ -724,9 +724,12 @@
       "id": "live-fill-threshold-recalibration",
       "active": true,
       "type": "deadline_info",
-      "deadline": "2026-12-03",
+      "deadline": "2027-01-21",
       "doc": "knowledge-base/wiki/lessons/lesson-live-fill-estimand-shadow-conflation-2026-09-03.md",
-      "message": "live_fill_stagnation 閾値 120 市場オープン時間の再較正期日 (設置 2026-09-03 + 3ヶ月)。初回較正は carve-out 後 n=15 の到着間隔 (max 75.3h) のみ = 薄い。到達経路: /api/demo/trades の oanda_trade_id!='' 行から到着間隔を取り直す (手順は lesson ページ)。⚠️ 規律 (a) 誤発火が出たら閾値は **上げる** — 下げるのは実測を取り直してから (b) 消滅した構成のギャップを母集団に混ぜない — 全期間 max 224.7h は _is_xau_inst バグ期 (PR #119→#124 で修復) の尾であり現行構成には存在しない (c) LIVE 資格セル構成が変わったら n をリセットして数え直す。SSOT = modules/freshness_policy.LIVE_FILL_STAGNATION_HOURS"
+      "message": "live_fill_stagnation 閾値 120 市場オープン時間の再較正期日 (設置 2026-09-03 + 3ヶ月)。初回較正は carve-out 後 n=15 の到着間隔 (max 75.3h) のみ = 薄い。到達経路: /api/demo/trades の oanda_trade_id!='' 行から到着間隔を取り直す (手順は lesson ページ)。⚠️ 規律 (a) 誤発火が出たら閾値は **上げる** — 下げるのは実測を取り直してから (b) 消滅した構成のギャップを母集団に混ぜない — 全期間 max 224.7h は _is_xau_inst バグ期 (PR #119→#124 で修復) の尾であり現行構成には存在しない (c) LIVE 資格セル構成が変わったら n をリセットして数え直す。SSOT = modules/freshness_policy.LIVE_FILL_STAGNATION_HOURS",
+      "note": {
+        "2026-12-03": "再較正 readout (autopilot 12-03、rule:R3 記録のみ、outcome 非読、artifact raw/audits/live-fill-interarrival-readout-2026-12-03.json): /api/demo/trades の oanda_trade_id≠'' 行 110 件 (06-24〜11-30) を market_open_hours で取り直し。carve-out 後 07-29〜: gaps 61 / median 19.1h / p90 79.8h / max 176.9h。較正後 09-03〜: gaps 45 / median 18.0h / p90 79.8h / max 176.9h、>120h = **2** (09-11→09-22 176.9h = kalman 期の枯渇 [index 09-18〜09-24 記録、欠陥なし] / 11-09→11-18 176.0h = carry_dip 単独期の枯渇 [live-eligible は agg_kelly blocked のみ、欠陥なし])、近傍 2 (10-23→10-29 102.2h / 11-24→11-30 115.0h)。規律 (c) 構成変更 (ps carve-out 10-10 / kalman R2 停止 10-30) で n リセット → 現行構成 10-30〜: fills 6 (全て carry_dip×USD_JPY×BUY) / gaps **5** / median 82.0h / max 176.0h = 再フィットには薄すぎる (初回較正は n=15 を『薄い』とした)。判定: **誤発火 (fill が届いているのに stale) = 0** → 規律 (a) の『上げる』条件不成立、**120h 据え置き** (sprint-1022 close review §4 #7 の既定どおり)。stale 2 回は lesson『発火 ≠ バグ、枯渇も同じ見え方』の仕様どおりの読み。1.59×max=280h へ上げると 09-03 型の実ドリフト (133.3h) 捕捉を失う。次 = 現行構成 gaps n≥15 到達 (0.18 fill/日 → ≈2027-01-21) で取り直し、deadline 2026-12-03 → **2027-01-21**。構成が再度変わったら n リセット (c)。"
+      }
     },
     {
       "id": "live-fill-drought-2026-08-26-disposition",
@@ -870,7 +873,10 @@
       "deadline": "2027-02-05",
       "reachability": "各 first-look verdict は各 pre-reg の §8 に記録される (registry の e1-prereg-verdict-deadline / ecg-forward-first-look / e12-volume-first-look-deadline が個別に機械監視)。本エントリは E12 first look 期日に総合判定として escalation する。",
       "doc": "knowledge-base/wiki/decisions/process-meta-audit-2026-09-07.md",
-      "message": "プロジェクト falsification 条件 F1 (user 承認 2026-09-10「全て進めて」= U7)。TRIGGERED 時: 3 系統の §8 verdict を集計し、全て PASS ゼロなら『第3次スキャンで枚挙した C1 実現可能空間は消滅』と正式認定 → 現行パイプライン棄却、有償データ / venue 変更 / 終了 の三択を user 決裁へ強制起票 (結合 FAIL 確率の事前見積り ~61-89%)。1 つでも PASS があれば F1 は不成立 = 『継続は正当』の on-record 根拠として resolve。 ／ 2026-10-10: E1 first look #1 は品質 gate POSTPONE (統計未計算、PASS/FAIL のどちらでもない) → E1 系統の最初の verdict は 11-12。F1 の集計対象に POSTPONE は数えない。"
+      "message": "プロジェクト falsification 条件 F1 (user 承認 2026-09-10「全て進めて」= U7)。TRIGGERED 時: 3 系統の §8 verdict を集計し、全て PASS ゼロなら『第3次スキャンで枚挙した C1 実現可能空間は消滅』と正式認定 → 現行パイプライン棄却、有償データ / venue 変更 / 終了 の三択を user 決裁へ強制起票 (結合 FAIL 確率の事前見積り ~61-89%)。1 つでも PASS があれば F1 は不成立 = 『継続は正当』の on-record 根拠として resolve。 ／ 2026-10-10: E1 first look #1 は品質 gate POSTPONE (統計未計算、PASS/FAIL のどちらでもない) → E1 系統の最初の verdict は 11-12。F1 の集計対象に POSTPONE は数えない。",
+      "note": {
+        "2026-12-03": "R5 入力 (edge-supply-active-line-idle-r5 手順 (3)): 供給ライン空白 30 日 (2026-11-03 → 12-03、連続、台帳確認済み) **1 区間目**。能動 explore ライン 0 本 = 第4〜7次 4 周連続で新規採用 0 の機械記録。F1 の 3 時限系統 (E1 second look 2027-01-06 / ECG 2027-01-31 / E12 2027-02-05) の verdict とは独立した『供給空間の枯渇』側の証拠。"
+      }
     },
     {
       "id": "project-falsification-f2-wg-live-conversion",
@@ -1745,11 +1751,14 @@
       "id": "edge-supply-active-line-idle-r5",
       "active": true,
       "type": "deadline_info",
-      "deadline": "2026-12-03",
+      "deadline": "2027-01-02",
       "doc": "knowledge-base/wiki/research/external-hypothesis-scan-round6-2026-10-20.md",
       "message": "R5 機械トリガ ([[process-meta-audit-2026-09-07]] R5「探索空白の enforcement 機械化」= 能動 explore 枠 0 が X 日継続を registry の機械評価にする)。round6 §7 cadence 決裁 (user 2026-11-03 §9.1 (vii) 月次維持) の前提条件として起票、X = 30 日。estimand = 能動ライン本数 (着手可能 = pre-reg DRAFT が**起草済み**で凍結/敵対的検証の期日を持つ、または explore LOCK 中。起草可だが未起草 (ws3-round4 / (a-1)) と条件付き (ZN 脚等) は数えない; 診断枠 #23/#29・🅿️ 予約 #20/#30〜#32・LOCKED 受動 (E1/ECG/E12/MoF) も数えない、pipeline §3 / 台帳 第6次 追補)。起点 2026-11-03 = 0 本 (10-20 round6 §2 以降、台帳・registry に起草/LOCK 行の追加なし)。**連続性の判定源 = 台帳 (hypothesis-catalog) と registry の日付付き行であり、月次スキャンの時点サンプルではない** (Codex P2 2026-11-03: 月次の端点だけでは期間中に起案→クローズした能動ラインを見落とす)。TRIGGERED 時の手順: (1) 期間 [起点, 期日] 内の台帳行・registry entry のうち『pre-reg DRAFT 起草 / explore LOCK / 新 family 登録』の日付を列挙する。列挙方法を固定: 台帳 = verdict 行本文中の日付 (『枠 x/3 → y/3』表記は 2026-11-03 以降の行のみ)、registry = `git log --since=<起点> --until=<期日> -p -- knowledge-base/wiki/decisions/prereg-trigger-registry.json` で追加された `\"id\"` のうち pre-reg DRAFT / explore LOCK 系。(2) 1 件でもあれば連続空白は**断絶** — 『空白 30 日』を記録せず、起点をその行の verdict/クローズ日 (期日時点で稼働中なら resolve、理由 = 補充) に置き直して deadline = 新起点 +30 日。(3) 0 件かつ期日時点の能動ライン 0 本のときだけ『供給ライン空白 30 日 (連続、台帳確認済み)』を note に記録して F1 (project-falsification-f1-supply-space、2027-02-05) の判定材料に積み、deadline を +30 日 (黙って延長しない)。F1 への入力は (3) の記録のみ (断絶した区間を空白に数えない)。pipeline §3 の臨時スキャン発動規則 (着手可能 0 なら期日を待たない) は本 entry で置換しない (不改変)。 R5 の『強制』は pipeline §3 (常時有効) が担い、本 entry は 30 日連続空白の機械記録のみ。",
       "condition": "TRIGGERED ごとに note へ (a) 期間内の台帳/registry 起草・LOCK 行の列挙 (0 件なら『なし』と明記)、(b) 期日時点の能動ライン本数、(c) 連続空白 30 日の成否 — の 3 点が記録され、(c) 成立時のみ F1 への入力として明記されていること",
-      "reachability": "連続性は台帳 knowledge-base/wiki/syntheses/hypothesis-catalog-2026-07-24.md (verdict 行本文中の日付; 『枠 x/3 → y/3』表記は 2026-11-03 以降の行のみ) と registry の日付付き entry から読む (期間内の起草/LOCK 行の有無)。期日時点の本数 = 直近月次スキャン (edge-supply-scan-monthly、次回 11-18) §2 の本数に、(1) で列挙した期間内の起草/LOCK/クローズを反映した値 (時点サンプル単独では判定しない)。Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 超過で TRIGGERED を出し、autopilot が上記 3 点を note に記録する。"
+      "reachability": "連続性は台帳 knowledge-base/wiki/syntheses/hypothesis-catalog-2026-07-24.md (verdict 行本文中の日付; 『枠 x/3 → y/3』表記は 2026-11-03 以降の行のみ) と registry の日付付き entry から読む (期間内の起草/LOCK 行の有無)。期日時点の本数 = 直近月次スキャン (edge-supply-scan-monthly、次回 11-18) §2 の本数に、(1) で列挙した期間内の起草/LOCK/クローズを反映した値 (時点サンプル単独では判定しない)。Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 超過で TRIGGERED を出し、autopilot が上記 3 点を note に記録する。",
+      "note": {
+        "2026-12-03": "TRIGGERED 手順 (autopilot 12-03、rule:R3 記録のみ): (a) 期間 [2026-11-03, 2026-12-03] の起草/LOCK 行の列挙 = **なし**。registry: `git log --since=2026-11-03 --until=2026-12-04 -p -- prereg-trigger-registry.json` で追加 id 11 件 (adhoc-scan-29-dense-pass-r1-disposition / daily-market-review-abolition-user-decision / daily-market-review-exec-qa-yield-120d / dd-ledger-broker-close-first-booking-readout / e1-prereg-second-look / e1-second-look-freeze-due / ecg-forward-second-look / kb-rescue-fold-first-cron-readout / runtime-dep-upper-bound-audit / sprint-1122-triage-close / ws3-round4-fx-leg-coverage) は全て readout / 決裁点 / 受動 LOCK の second look / process 系で pre-reg DRAFT 起草・explore LOCK・新 family 登録は 0。台帳 (hypothesis-catalog) の 11-03 以降日付行 = #4 MoF 再判定 11-11 (family クローズ、能動ライン減) / #29 step 1 census 11-05 DENSE_PASS (診断枠、非算入) のみ、『枠 x/3 → y/3』で増える行なし。(b) 期日時点の能動ライン本数 = **0 本** (第7次 §2 = 0 に期間内の増減 0 を反映; ws3-round4 DRAFT は未起草で非算入、第7次 §2.1 宣言どおり)。(c) 連続空白 30 日 (2026-11-03 → 2026-12-03) = **成立 (連続、台帳確認済み)** → F1 (project-falsification-f1-supply-space) の判定材料として同日 note に入力。deadline 2026-12-03 → **2027-01-02** (+30 日、黙示延長ではなく本 note で明示)。手順 (2) の断絶条件は不成立のため起点は動かさない。pipeline §3 の臨時スキャン規則 (着手可能 0 なら期日を待たない) は本 entry で置換しない — 第8次 12-17 の前倒し可否は autopilot 次 run の選定で判断。"
+      }
     },
     {
       "id": "dd-ledger-broker-close-first-booking-readout",

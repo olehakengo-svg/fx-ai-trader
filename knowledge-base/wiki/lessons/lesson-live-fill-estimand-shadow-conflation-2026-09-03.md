@@ -163,6 +163,28 @@ replay 結果:
 がスループット側から見えている姿である。月次符号転換 (M1) は、
 **符号以前に母数が足りない**。
 
+## 再較正 readout 2026-12-03 (registry `live-fill-threshold-recalibration` 期日、rule:R3 記録のみ)
+
+`/api/demo/trades` の `oanda_trade_id != ''` 行 110 件 (06-24〜11-30) を `market_open_hours` で取り直した
+(artifact: `raw/audits/live-fill-interarrival-readout-2026-12-03.json`、outcome 非読):
+
+| 母集団 | fills | gaps | median | p90 | max | >120h |
+|---|---|---|---|---|---|---|
+| carve-out 後 07-29〜 (初回較正と同じ母集団) | 62 | 61 | 19.1h | 79.8h | 176.9h | 3 |
+| 較正後 09-03〜 (閾値 120h の運用期間) | 46 | 45 | 18.0h | 79.8h | 176.9h | **2** |
+| 現行 LIVE 資格構成 10-30〜 (kalman R2 停止後、fill は carry_dip×USD_JPY×BUY のみ) | 6 | **5** | 82.0h | 115.0h | 176.0h | 1 |
+
+- 運用期間の発火 2 回 = 09-11→09-22 (176.9h、kalman 期の枯渇、index 09-18〜09-24) / 11-09→11-18 (176.0h、
+  carry_dip 単独期の枯渇、live-eligible は `agg_kelly` blocked のみ)。**どちらも転送欠陥 0** = 上節「発火 ≠ バグ、
+  枯渇も同じ見え方」の仕様どおりの読み。**誤発火 (fill が届いているのに stale) = 0** → 規律 (a) の「上げる」条件は不成立。
+- 規律 (c): 構成変更 (ps carve-out 10-10 / kalman 停止 10-30) で n をリセットすると **n=5** — 初回較正が n=15 を「薄い」と
+  した以上、再フィットはしない。max 176h > 120h は検知器が枯渇を拾っている姿であり、1.59×max=280h へ上げると 09-03 型の
+  実ドリフト (133.3h) の捕捉を失う。
+- **判定: 120h 据え置き** ([[sprint-1022-close-review-2026-11-24]] §4 #7 の既定と一致)。次の取り直し = 現行構成 gaps n≥15
+  (0.18 fill/日 → ≈2027-01-21、registry deadline)。構成が再度変わったら n リセット。
+- 含意 (上節「M1 への含意」の続き): 現行構成の到着間隔 median 82h は 09-03 時点 (carve-out 後 median 30h) の **2.7 倍**。
+  120h は「転送死」ではなく「carry_dip 1 セルの発生率」を映す指標になっている — 閾値の問題ではなく供給の問題 (R5 空白 30 日と同根)。
+
 ## 関連
 
 - [[lesson-validity-check-pins-proxy-2026-09-02]] — 性質 vs 代理 (直系の前例)
