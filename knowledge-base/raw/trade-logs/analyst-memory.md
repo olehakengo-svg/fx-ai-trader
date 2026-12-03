@@ -6734,6 +6734,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 ### 戦略配分推奨
 | 戦略 | ペア | 推奨 | 理由 |
 
+### 2026-12-03 (Post-London Report)
+| セッション内PnL | **0.0 pips / ¥0** |
+| セッション内WR | **N/A（約定なし）** |
+| PnL | ¥0 | ¥0 |
+| WR | N/A | N/A |
+| EUR_JPY | RANGING (ATR%ile 60%) | クロス円はRANGINGだがATR%ile高め、偽抜け注意 |
+### 推奨戦略配分
+> **NO ACTION推奨（システム側への介入不要）**
+| 本日累計PnL | **¥0 / 0.0 pips** |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
