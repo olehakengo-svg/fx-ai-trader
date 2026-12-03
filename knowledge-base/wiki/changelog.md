@@ -1,5 +1,11 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-03 — docs(KB)+registry: 期日到来 2 entry の消化 — R5 供給ライン空白 30 日 (連続、台帳確認済み) を機械記録 + F1 入力 / live_fill_stagnation 閾値再較正 readout = 120h 据え置き (rule:R3 記録のみ)
+
+- **R5 (`edge-supply-active-line-idle-r5`、起点 11-03)**: 手順 (1) 期間内の起草/LOCK 行 = **なし** (registry 追加 id 11 件は全て readout / 決裁点 / second look / process 系、台帳の 11 月行は MoF #4 クローズ + #29 診断枠のみ) → (3) 能動ライン 0 本 ∧ 連続空白 30 日 **成立** を note に記録、F1 (`project-falsification-f1-supply-space`) に 1 区間目として入力、deadline 12-03 → 2027-01-02 (明示)。
+- **live_fill 閾値 (`live-fill-threshold-recalibration`)**: live 110 件の到着間隔を market_open_hours で取り直し (artifact `raw/audits/live-fill-interarrival-readout-2026-12-03.json`)。較正後 09-03〜 gaps 45 / max 176.9h / >120h = 2 (kalman 期 09-11→22、carry_dip 期 11-09→18、両方 gate 由来の枯渇で欠陥 0) = 誤発火 0 → 規律 (a) 不成立。構成リセット (c) 後 n=5 は再フィット不可 → **120h 据え置き** (sprint-1022 close §4 #7 既定)、deadline → 2027-01-21 (n≥15 見込み)。lesson ページに readout 節を追記。
+- **判断**: rule:R3 記録のみ (code / gate / lot / registry predicate 非接触)。registry JSON は Render ignoredPaths 外 = deploy 1 回 (merge は open live 0 の窓で)。
+
 ## 2026-12-02 — feat(tools)+docs(KB): alpha_scan 静的ブロック再較正 tool に層別 count-only 読み手 — `--window-from/--window-to` + `--count-only` + 名前付き層 `livecell-2026-09-02` (09-02 §7 層の復元、陽性対照 462 / B7 17 / B8 26 完全再現) + `--stratum-json` + 凍結窓外 outcome fail-closed (registry `alpha-scan-b7-b8-livecell-recheck` 先行条件 (i)、rule:R3)
 
 - **問題**: 12-01 期日評価で tool の窓が pre-reg §2 凍結値 (`WINDOW_TO=2026-09-01`) に固定、§7 Post-hoc 層の N 計数器も未実装 (09-02 は手計算) = registry の到達経路「蓄積で層の N が増える → 期日に再実行」が tool 仕様と矛盾 (読み手不在型)。

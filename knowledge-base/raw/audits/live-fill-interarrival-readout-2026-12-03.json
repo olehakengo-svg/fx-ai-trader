@@ -1,0 +1,224 @@
+{
+ "generated_at": "2026-12-03T06:59:47.973232+00:00",
+ "source": "/api/demo/trades?limit=30000&date_from=2026-06-24 (oanda_trade_id != '' 行、entry_time 順)",
+ "clock": "market_open_hours (modules/freshness_policy、金 21:00Z→日 21:00Z 閉場除外)",
+ "threshold_ssot": "modules/freshness_policy.LIVE_FILL_STAGNATION_HOURS = 120",
+ "outcome_read": false,
+ "populations": [
+  {
+   "population": "全期間 2026-06-24〜",
+   "from": "2026-06-24T00:00:00+00:00",
+   "note": "参考のみ (224.7h = _is_xau_inst バグ期の尾、較正から除外する規律 (b))",
+   "fills": 110,
+   "gaps": 109,
+   "median_h": 9.7,
+   "p90_h": 67.3,
+   "max_h": 224.7,
+   "n_over_120h": 4,
+   "gaps_over_96h": [
+    {
+     "from": "2026-07-15T20:00Z",
+     "to": "2026-07-29T04:44Z",
+     "open_h": 224.7,
+     "wall_h": 320.7,
+     "next_fill_type": "price_shock_rev_aud_jpy_h1_long"
+    },
+    {
+     "from": "2026-08-26T14:59Z",
+     "to": "2026-09-03T05:58Z",
+     "open_h": 135.0,
+     "wall_h": 183.0,
+     "next_fill_type": "price_shock_rev_aud_jpy_h1_long"
+    },
+    {
+     "from": "2026-09-11T11:02Z",
+     "to": "2026-09-22T19:59Z",
+     "open_h": 176.9,
+     "wall_h": 272.9,
+     "next_fill_type": "kalman_d7_po_dn_flip"
+    },
+    {
+     "from": "2026-10-23T04:02Z",
+     "to": "2026-10-29T10:16Z",
+     "open_h": 102.2,
+     "wall_h": 150.2,
+     "next_fill_type": "kalman_d7_po_dn_flip"
+    },
+    {
+     "from": "2026-11-09T07:01Z",
+     "to": "2026-11-18T15:03Z",
+     "open_h": 176.0,
+     "wall_h": 224.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    },
+    {
+     "from": "2026-11-24T01:03Z",
+     "to": "2026-11-30T20:02Z",
+     "open_h": 115.0,
+     "wall_h": 163.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    }
+   ]
+  },
+  {
+   "population": "carve-out 後 2026-07-29〜",
+   "from": "2026-07-29T00:00:00+00:00",
+   "note": "09-03 初回較正の母集団 (当時 n=15)",
+   "fills": 62,
+   "gaps": 61,
+   "median_h": 19.1,
+   "p90_h": 79.8,
+   "max_h": 176.9,
+   "n_over_120h": 3,
+   "gaps_over_96h": [
+    {
+     "from": "2026-08-26T14:59Z",
+     "to": "2026-09-03T05:58Z",
+     "open_h": 135.0,
+     "wall_h": 183.0,
+     "next_fill_type": "price_shock_rev_aud_jpy_h1_long"
+    },
+    {
+     "from": "2026-09-11T11:02Z",
+     "to": "2026-09-22T19:59Z",
+     "open_h": 176.9,
+     "wall_h": 272.9,
+     "next_fill_type": "kalman_d7_po_dn_flip"
+    },
+    {
+     "from": "2026-10-23T04:02Z",
+     "to": "2026-10-29T10:16Z",
+     "open_h": 102.2,
+     "wall_h": 150.2,
+     "next_fill_type": "kalman_d7_po_dn_flip"
+    },
+    {
+     "from": "2026-11-09T07:01Z",
+     "to": "2026-11-18T15:03Z",
+     "open_h": 176.0,
+     "wall_h": 224.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    },
+    {
+     "from": "2026-11-24T01:03Z",
+     "to": "2026-11-30T20:02Z",
+     "open_h": 115.0,
+     "wall_h": 163.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    }
+   ]
+  },
+  {
+   "population": "較正後 2026-09-03〜",
+   "from": "2026-09-03T00:00:00+00:00",
+   "note": "閾値 120h の運用期間 = 発火実績の母集団",
+   "fills": 46,
+   "gaps": 45,
+   "median_h": 18.0,
+   "p90_h": 79.8,
+   "max_h": 176.9,
+   "n_over_120h": 2,
+   "gaps_over_96h": [
+    {
+     "from": "2026-09-11T11:02Z",
+     "to": "2026-09-22T19:59Z",
+     "open_h": 176.9,
+     "wall_h": 272.9,
+     "next_fill_type": "kalman_d7_po_dn_flip"
+    },
+    {
+     "from": "2026-10-23T04:02Z",
+     "to": "2026-10-29T10:16Z",
+     "open_h": 102.2,
+     "wall_h": 150.2,
+     "next_fill_type": "kalman_d7_po_dn_flip"
+    },
+    {
+     "from": "2026-11-09T07:01Z",
+     "to": "2026-11-18T15:03Z",
+     "open_h": 176.0,
+     "wall_h": 224.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    },
+    {
+     "from": "2026-11-24T01:03Z",
+     "to": "2026-11-30T20:02Z",
+     "open_h": 115.0,
+     "wall_h": 163.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    }
+   ]
+  },
+  {
+   "population": "単一エンジン 2026-10-04T06:03Z〜",
+   "from": "2026-10-04T06:03:00+00:00",
+   "note": "regime break (dual→single engine)",
+   "fills": 25,
+   "gaps": 24,
+   "median_h": 19.5,
+   "p90_h": 82.0,
+   "max_h": 176.0,
+   "n_over_120h": 1,
+   "gaps_over_96h": [
+    {
+     "from": "2026-10-23T04:02Z",
+     "to": "2026-10-29T10:16Z",
+     "open_h": 102.2,
+     "wall_h": 150.2,
+     "next_fill_type": "kalman_d7_po_dn_flip"
+    },
+    {
+     "from": "2026-11-09T07:01Z",
+     "to": "2026-11-18T15:03Z",
+     "open_h": 176.0,
+     "wall_h": 224.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    },
+    {
+     "from": "2026-11-24T01:03Z",
+     "to": "2026-11-30T20:02Z",
+     "open_h": 115.0,
+     "wall_h": 163.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    }
+   ]
+  },
+  {
+   "population": "現行 LIVE 資格構成 2026-10-30〜 (kalman R2 停止後、fill は carry_dip×USD_JPY×BUY のみ)",
+   "from": "2026-10-30T00:00:00+00:00",
+   "note": "規律 (c) 構成変更で n リセット → 再フィット対象。n=5 は薄い (初回較正は n=15 でも薄いとした)",
+   "fills": 6,
+   "gaps": 5,
+   "median_h": 82.0,
+   "p90_h": 115.0,
+   "max_h": 176.0,
+   "n_over_120h": 1,
+   "gaps_over_96h": [
+    {
+     "from": "2026-11-09T07:01Z",
+     "to": "2026-11-18T15:03Z",
+     "open_h": 176.0,
+     "wall_h": 224.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    },
+    {
+     "from": "2026-11-24T01:03Z",
+     "to": "2026-11-30T20:02Z",
+     "open_h": 115.0,
+     "wall_h": 163.0,
+     "next_fill_type": "usdjpy_carry_dip_accumulator"
+    }
+   ]
+  }
+ ],
+ "drift_now": {
+  "last_fill": "2026-11-30T20:02:41Z",
+  "open_h": 59.0,
+  "wall_h": 59.0
+ },
+ "fill_composition_since_2026_10_30": {
+  "usdjpy_carry_dip_accumulator/USD_JPY/BUY": 6
+ },
+ "verdict": "閾値 120h 据え置き (sprint-1022 close review §4 #7 の既定どおり)。較正後の stale 2 回 (09-11→09-22 176.9h kalman 期 / 11-09→11-18 176.0h carry_dip 単独期) は両方 LIVE 資格セルの gate block 由来の枯渇で転送欠陥 0 = lesson の『発火 ≠ バグ』の読みどおり、誤発火 (fill が届いているのに stale) は 0 → 規律 (a) の『上げる』条件不成立。現行構成 n=5 では再フィット不可 (max 176h > 120h は検知器が枯渇を拾っている姿であり、閾値を 1.59×max=280h に上げると 09-03 型の実ドリフト捕捉を失う)。",
+ "next": "現行構成の到着間隔 n≥15 (≈2027-01-21、0.18 fill/日) で取り直し。構成が再度変わったら n リセット。"
+}
