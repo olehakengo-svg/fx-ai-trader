@@ -6783,6 +6783,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - **`rnb_usdjpy:no_signal`**: 795件 — RnBエンジンがシグナル生成できない環境
 - **`daytrade_1h_audusd:score_gate`**: 99件 — スコア閾値未達
 
+### 2026-12-04 (Post-London Report)
+| PnL (ロンドン) | **¥0** |
+| WR | **N/A** |
+| PnL | ¥0 | ¥0 |
+| WR | N/A | N/A |
+- **EUR/JPY・GBP/JPY・USD/JPY → RANGING**（ATR%ile 36–69%）
+- **EUR/USD・GBP/USD → TRENDING_DOWN**（ATR%ile 53–59%）
+| GBP/USD | TRENDING_DOWN | EUR/USDと連動しやすい。同方向リスク集中に注意 |
+### 推奨戦略配分
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
