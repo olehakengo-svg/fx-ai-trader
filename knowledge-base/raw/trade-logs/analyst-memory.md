@@ -6793,6 +6793,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 | GBP/USD | TRENDING_DOWN | EUR/USDと連動しやすい。同方向リスク集中に注意 |
 ### 推奨戦略配分
 
+### 2026-12-04 (Post-NY Report)
+| PnL | **+0.0p** |
+- `r2_shadow_demoted_cell` ブロックがscalp系統全体で多数発生（scalp: 793、scalp_eur: 761、scalp_5m: 363、scalp_5m_eur: 325、scalp_5m_gbp: 224）
+- `order_bar_dedup` が daytrade系統で支配的（daytrade_eur: 505、daytrade: 406、daytrade_gbpjpy: 286 など）
+- `agg_kelly=-0.223<0` によりOANDA転送が2件ブロック
+### セッション別 PnL 比較
+| Session | N | WR% | PnL |
+- **本日合計**: トレード0件、PnL ゼロ、WR 算定不能
+- **最も成績が良かったセッション**: 該当なし（全セッション同一）
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
