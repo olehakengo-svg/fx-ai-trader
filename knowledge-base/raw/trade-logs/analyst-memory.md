@@ -6763,6 +6763,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 - Block理由の内訳: `shadow_tracking` 18件、`shadow_tracking(promo_block:pair_demoted)` 1件、`shadow_tracking(shadow_emit_no_lot)` 1件 — **全件がshadow_trackingに集約**
 - 現在の全戦略はshadowモード下でシグナルを生成しているが、昇格基準（N≥30 & EV≥1.0）に到達したペアが存在しないため本番転送なし
 
+### 2026-12-04 (Pre-Tokyo Briefing)
+前日（2026-12-03）はトレードゼロ。Cutoff後全期間の有効トレードは **N=1**（`usdjpy_carry_dip_accumulator` / USD_JPY、WR=100.0%、EV=+2.00、PnL=+2.0p）のみ。システムは稼働中だが実質的に執行停止状態が継続している。
+| Strategy | Pair | N | WR% | EV | PnL |
+> N=1は統計的に「データなし」（閾値N≥10未満）。WR・EVは参考値にも値しない。
+- 27モードが稼働中にもかかわらず前日の全セッションで約定ゼロ。
+- Block件数TOP15を見ると、**主因は4系統**：
+- Block理由の100%が`shadow_tracking`（19件）＋`shadow_tracking(promo_block:pair_demoted)`（1件）。
+- 昇格候補ペアが存在しない（N≥30の戦略ゼロ）ため、全シグナルがShadow止まりで本番転送に到達しない。構造的に0%が継続する状態。
+- EQ Peak ¥359,288 → Current ¥323,366、DD ¥35,922（pip台帳 1,315.3p）。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
