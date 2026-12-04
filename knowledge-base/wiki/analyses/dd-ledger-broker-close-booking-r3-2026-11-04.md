@@ -55,6 +55,24 @@ Track C D-b (2026-07-28) は writer を engine 側にだけ置いた。carry_dip
 
 registry `dd-ledger-broker-close-first-booking-readout` (11-20): deploy 後最初の live 建玉が broker 側で決済 (`close_reason = OANDA_SL_TP`) された時、`/api/risk/dashboard` `jpy_ledger.eq_current_jpy` が **同 tick で** demo pnl × ¥10/pip (¥10/pip 慣行、§6) だけ動くこと (wiki-daily の「only SL_HIT is booked」計数が増えないこと)。価格のみ、outcome 非結合。
 
+### 5.1 readout 結果 (2026-12-04、resolve、rule:R3 記録のみ)
+
+registry `dd-ledger-broker-close-first-booking-readout` は期日 12-04 に **`OANDA_SL_TP` 決済 0 件**のまま到来 → 11-24 note / [[sprint-1022-close-review-2026-11-24]] §4 #3 の方針どおり、estimand を「engine 経路の実測一致 + broker-only 経路の CF pin 担保」に再定義して **resolve** (code 変更なし、outcome 非結合、価格のみ)。
+
+| # | oanda_trade_id | fill (UTC) | 決済 (UTC) | DB close_reason | pnl_pips | 台帳 Δ (実測) | 期待 (pips × ¥10) | 出所 |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1347030 | 11-04 02:39:43 | 11-04 02:58:24 | `SL_HIT` (engine、broker SL 先行 404) | +10.2 | ¥323,074.23 → ¥323,176.23 = **+¥102.00** | +¥102 | registry note 11-05 |
+| 2 | 1347071 | 11-06 06:03:03 | 11-06 06:52:01 | `SL_HIT` (同上) | +26.8 | ¥323,176.23 → ¥323,293.23 = **+¥117.00** (2 件合算) | +¥268 −¥151 = +¥117 | registry note 11-11 |
+| 3 | 1347096 | 11-09 07:01:05 | 11-09 07:54:48 | `SL_HIT` (同上) | −15.1 | (上行に合算) | | registry note 11-11 |
+| 4 | 1347135 | 11-18 15:03:59 | 11-19 03:10:22 | `SL_HIT` (同上) | +23.5 | ¥323,293.23 → ¥323,528.23 = **+¥235.00** | +¥235 | [[2026-11-19-session]] Phase 5 |
+| 5 | 1347157 | 11-24 01:03:12 | 11-24 02:04:06 | `SL_HIT` (同上、`[LEDGER_UNITS] units=1000 pnl_jpy=-182.0`) | −18.2 | ¥323,528.23 → ¥323,346.23 = **−¥182.00** | −¥182 | [[2026-11-24-session]] Phase 2 |
+| 6 | 1347164 | 11-30 20:02:41 | 12-01 00:17:43 | `SL_HIT` (同上、`MARKET_ORDER_REJECT` `TRADE_DOESNT_EXIST`) | +2.0 | ¥323,346.23 → **¥323,366.23 = +¥20.00** (12-04 05:0xZ `/api/risk/dashboard` `dd_status.jpy_ledger`) | +¥20 | 本 readout |
+
+- **engine 経路 6 / 6 一致 (±¥1 内)**、dd_pct 0.1008 → 0.1000、`lot_multiplier` 0.2 不変 (境界 8% 未達)。wiki-daily の「only SL_HIT is booked」計数は deploy 後 1 件も増えていない (全件 booked)。
+- **`OANDA_SL_TP` が 0 件である理由は構造**: broker が先に SL を約定しても、engine の SL チェック tick が `_sync_oanda_closures` より先に `close_trade(…, "SL_HIT")` を書き、その直後の close PUT が 404 / `TRADE_DOESNT_EXIST` で落ちるだけ (6 例とも同型)。`_sync_oanda_closures` は CLOSED 済み行を見るので `OANDA_SL_TP` は **engine 停止中 / tick 遅延中の決済**にしか現れない。頻度 (fill 7 件/30 日) の問題ではないため +14 日 roll を繰り返しても到達しない — 条件文を書き換えず estimand の再定義で閉じる。
+- **broker-only 経路の担保 = CF pin**: `tests/test_dd_ledger_books_broker_closes_r3.py` **9 ケース** (collect 実測; §4 の内訳 CF 2 / 対称 4 [parametrize ×3 含む] / 冪等 2 / AST 1 = 9。§4 の「8 本」は関数 7 本との混同で計数誤り、内容は同一) + `tests/test_dd_ledger_units_resolution_r3.py` 8 ケース = 12-04 **17 passed**。AST pin が両経路の writer 同一性を固定するため、engine 経路の 6/6 一致は broker-only 経路の計算式一致も含意する (差は呼び出し元のみ)。
+- **残余 (新 entry なし)**: engine 停止中に broker 決済が起きた初例は wiki-daily の close_reason 計数 (`OANDA_SL_TP` ≥ 1) で自然に観測される → その時 `eq_current_jpy` 差分を trade-log に記録する (読み手 = index Defensive 行、既存)。§6-1 の遡及再アンカーは不変 (T5 R1 packet 同梱)。
+
 ## 6. 残余 (本 PR で触らない)
 
 1. **過去分 17 件 / +212.7p は遡及計上しない** — 台帳の一回限り再アンカー (D-a 型: broker 実測から `eq_current_jpy` を再基準化) は KV データ移行 = 別 R3 (起動時 flag `eq_jpy_ledger_v2` 方式)。現状の歪みは悲観側 (lever 締まり過ぎ) で原則 1 には反するが tier 0.20 は不変のため緊急性なし
