@@ -119,6 +119,25 @@
 
 ---
 
+## 4.5 中間チェック (2026-12-04、autopilot、rule:R3 記録のみ)
+
+registry `sprint-1122-triage-close` の中間日 (= §4 #3 の判定日)。数字は途中集計 — 終了レビュー (12-21) で両窓とも TOOL 値で取り直す。
+
+| 項目 | 12-04 時点 | 出所 |
+|---|---|---|
+| §4 8 項目 | **done 5** (#1 既定記録 11-26 / 12-01、#2 固定日 readout 11-30 ×4・12-01・12-03 [12-17 未到来]、#3 dd-ledger estimand 再定義 = resolve、#4 案 A 不採用記録 + 案 C 再上程、#7 live_fill 閾値 据え置き) / **in-flight 3** (#5 storm_guard 永続化・#6 送信抑止 = user 上程のまま無回答、#8 容量規律 = 12-21 判定) / parked 0 | REG resolved 日 / [[2026-12-01-session]] / [[2026-12-03-session]] / [[dd-ledger-broker-close-booking-r3-2026-11-04]] §5.1 |
+| 巡目 (merged 11-22〜12-04、15 本 = code 8 / docs 7) | code 中央値 **0** / 平均 1.0 / 最大 7 (#391)、上限 ≤6 超過 **1/8 = 12.5%** (#391 kb_rescue_fold 修理、8 巡目は review-ack)、inline **P1 0 / P2 10 / P3 0**、全件 18 | TOOL `raw/analysis/pr-round-stats-sprint1122-mid-2026-12-04.json` |
+| connector 到達率 | 15/15 (summary comment)、findings あり 3/15 (#389 / #391 / #395) | TOOL records (inline 件数 > 0) + §2.3 と同じ読み |
+| 繰延 P2 | 新規 0 (REG `review-backlog-*` 追加なし) | REG git log |
+| live 経路 PR (`modules/` / `app.py`) | **0 本** (code 8 本 = tools 2 / deps 2 / docs+registry 4) — 1022 窓 4 本より更に軽い母集団。P1 0 を「規律」と読まない (§2.4) | `gh pr list` files |
+| market-safe 窓違反 | **0** (code PR merge 8 件 × live open 区間 2 件 [#1347157 11-24 01:03〜02:04Z / #1347164 11-30 20:02〜12-01 00:17Z] 交差なし、日曜 20:00–22:30Z merge 0) | `gh pr list --json mergedAt` × `/api/demo/trades` |
+| deploy 直後 (≤2 分) fill 再発 | **0 / 7 live deploy** (11-24 10:41Z / 11-25 / 11-26 / 11-27 / 12-01 / 12-02 / 12-03 07:11Z; 11-24 10:22Z は update_failed)。fill 2 件の最寄り先行 deploy は 4.9 d / 3.6 d 前 | Render `list_deploys` |
+| 稼働 (list_task_runs) | autopilot: succeeded 7 (11-24 / 25 / 26 / 27 / 12-01 / 02 / 03) + 12-04 running、未発火 11-23 / 28 / 29、**11-30 skipped `start_failed` (新型)**。wiki-daily (平日 10 枠): succeeded 4 日 (11-24 ×2 / 26 ×2 / 30 / 12-02) + 12-04 running、failed 1 (12-02 12:56Z sleep 中断)、skipped 11-27 `start_failed`、未発火 11-23 / 25 / 12-01 / 03 | scheduled-tasks `list_task_runs` 12-04 05:0xZ |
+
+観測: `start_failed` (scheduler が session を起動できない型) は 11-27 / 11-30 の 2 件で初出 — ENOTFOUND (DNS) とも未発火 (sleep) とも別。12-21 の §5 で分類列に加える (skill 側の不履行ではない)。
+
+---
+
 ## 5. 読み手の固定費 (本レビューの遅延の内訳)
 
 | 日 (UTC) | autopilot | wiki-daily | 備考 |

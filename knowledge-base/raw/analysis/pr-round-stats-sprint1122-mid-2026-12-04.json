@@ -1,0 +1,293 @@
+{
+ "since": "2026-11-22",
+ "until": "2026-12-04",
+ "cap": 6,
+ "definition": "sprint-0922-close-review-2026-10-21 §2.1",
+ "records": [
+  {
+   "number": 384,
+   "title": "docs(KB)+registry: sprint-1022 終了レビュー (8 項目 done 8 / 巡目 code 中央値 0 / 到達率 100% / 窓違反 0) + 次 30 日 triage + dd-ledger readout (PR #382 新 writer 初計上 −¥182 一致) (autopilot 2026-11-24、rule:R3)",
+   "merged_at": "2026-11-24T10:20:23Z",
+   "kind": "code",
+   "n_files": 6,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 385,
+   "title": "fix(deps)+fix(app): sentry-sdk 3.0.0 で PR #384 の Render deploy が exit 1 (update_failed) — 上限 pin <3 + Sentry 初期化を fail-open 化 (autopilot 2026-11-24、rule:R3)",
+   "merged_at": "2026-11-24T10:39:41Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 386,
+   "title": "docs(KB): autopilot 11-24 Phase 6 — PR #385 merge / Render deploy live 10:41:23Z (sentry-sdk 2.76.0、storm_guard 状態消失 17 例目) (rule:R3 記録のみ)",
+   "merged_at": "2026-11-24T10:48:36Z",
+   "kind": "docs",
+   "n_files": 2,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 387,
+   "title": "chore(deps)+test+docs(KB): runtime 依存 15 行に上限 pin <次メジャー (Render 11-24 解決版基準、解決結果不変) + registry runtime-dep-upper-bound-audit 前倒し resolve (rule:R3)",
+   "merged_at": "2026-11-25T02:40:07Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 388,
+   "title": "docs(KB): autopilot 2026-11-25 Phase 3-5 記録 — PR #387 merge / Render live 02:41:57Z (build 解決版 15/15 不変) (rule:R3、記録のみ)",
+   "merged_at": "2026-11-25T02:49:19Z",
+   "kind": "docs",
+   "n_files": 2,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 389,
+   "title": "docs(KB)+registry: daily market review 廃止提案 → 期日到来・user 回答なしで既定 (b) 縮退継続を記録 + 反証読み手 120d 起票 (autopilot 11-26、rule:R3)",
+   "merged_at": "2026-11-26T04:56:31Z",
+   "kind": "code",
+   "n_files": 6,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 1,
+    "P3": 0,
+    "total": 1
+   }
+  },
+  {
+   "number": 390,
+   "title": "docs(KB): autopilot 2026-11-26 Phase 3-5 記録 — PR #389 merge / Render deploy live 04:58:16Z",
+   "merged_at": "2026-11-26T05:05:13Z",
+   "kind": "docs",
+   "n_files": 2,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 391,
+   "title": "fix(tools)+docs(KB): kb_rescue_fold — sync_kb_index 再生成の Portfolio 見出しで CONFLICT (cron 4 run 連続 3/3) → 生成見出し block は ours + 座礁 wiki-daily 3 run 分同梱 (rule:R3)",
+   "merged_at": "2026-11-27T05:37:33Z",
+   "kind": "code",
+   "n_files": 13,
+   "rounds": 7,
+   "inline": {
+    "P1": 0,
+    "P2": 8,
+    "P3": 0,
+    "total": 16
+   }
+  },
+  {
+   "number": 392,
+   "title": "docs(KB): autopilot 2026-11-27 Phase 4-5 記録 — PR #391 merge / Render live 05:39Z / Codex 8 巡 (review-ack 1) (rule:R3 記録のみ)",
+   "merged_at": "2026-11-27T05:46:48Z",
+   "kind": "docs",
+   "n_files": 3,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 393,
+   "title": "docs(KB)+registry: 期日到来 7 entry 一括消化 — D1〜D12 / kalman D7 既定確定 + readout 5 件 (rule:R3 記録のみ)",
+   "merged_at": "2026-12-01T03:53:59Z",
+   "kind": "code",
+   "n_files": 6,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 394,
+   "title": "docs(KB): autopilot 2026-12-01 Phase 4 記録 — PR #393 merge / Render live 03:55:50Z (rule:R3 記録のみ)",
+   "merged_at": "2026-12-01T03:57:23Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 395,
+   "title": "feat(tools)+docs(KB): alpha_scan 再較正 tool に層別 count-only 読み手 (--window-to / --count-only / 層 livecell-2026-09-02 陽性対照 462 / --stratum-json / 凍結窓外 fail-closed) — registry alpha-scan-b7-b8-livecell-recheck 先行条件 (i) (rule:R3)",
+   "merged_at": "2026-12-02T02:46:56Z",
+   "kind": "code",
+   "n_files": 7,
+   "rounds": 1,
+   "inline": {
+    "P1": 0,
+    "P2": 1,
+    "P3": 0,
+    "total": 1
+   }
+  },
+  {
+   "number": 396,
+   "title": "docs(KB): autopilot 2026-12-02 Phase 5 記録 — PR #395 merge 9e543fc4c / Render live 02:48:42Z / Codex P2 ×1 消化 (rule:R3 記録のみ)",
+   "merged_at": "2026-12-02T02:50:33Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 397,
+   "title": "docs(KB)+registry: 期日到来 2 entry 消化 — R5 供給ライン空白 30 日 機械記録 + F1 入力 / live_fill_stagnation 閾値再較正 readout = 120h 据え置き (rule:R3 記録のみ)",
+   "merged_at": "2026-12-03T07:10:00Z",
+   "kind": "code",
+   "n_files": 5,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 398,
+   "title": "docs(KB): autopilot 2026-12-03 Phase 4 記録 — PR #397 merge 9691e3471 / Render live 07:11:54Z / Codex findings 0 (rule:R3 記録のみ)",
+   "merged_at": "2026-12-03T07:18:05Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  }
+ ],
+ "summary": {
+  "cap": 6,
+  "classes": {
+   "code": {
+    "n": 8,
+    "median": 0.0,
+    "mean": 1.0,
+    "min": 0,
+    "max": 7,
+    "over_cap": 1,
+    "over_cap_pct": 12.5,
+    "distribution": {
+     "0": 6,
+     "1": 1,
+     "7": 1
+    },
+    "inline_P1": 0,
+    "inline_P2": 10,
+    "inline_P3": 0,
+    "inline_total": 18,
+    "p1_prs": [],
+    "top_rounds": [
+     "#391 7",
+     "#395 1",
+     "#384 0"
+    ]
+   },
+   "docs": {
+    "n": 7,
+    "median": 0,
+    "mean": 0.0,
+    "min": 0,
+    "max": 0,
+    "over_cap": 0,
+    "over_cap_pct": 0.0,
+    "distribution": {
+     "0": 7
+    },
+    "inline_P1": 0,
+    "inline_P2": 0,
+    "inline_P3": 0,
+    "inline_total": 0,
+    "p1_prs": [],
+    "top_rounds": [
+     "#386 0",
+     "#388 0",
+     "#390 0"
+    ]
+   },
+   "all": {
+    "n": 15,
+    "median": 0,
+    "mean": 0.53,
+    "min": 0,
+    "max": 7,
+    "over_cap": 1,
+    "over_cap_pct": 6.7,
+    "distribution": {
+     "0": 13,
+     "1": 1,
+     "7": 1
+    },
+    "inline_P1": 0,
+    "inline_P2": 10,
+    "inline_P3": 0,
+    "inline_total": 18,
+    "p1_prs": [],
+    "top_rounds": [
+     "#391 7",
+     "#395 1",
+     "#384 0"
+    ]
+   }
+  }
+ }
+}
