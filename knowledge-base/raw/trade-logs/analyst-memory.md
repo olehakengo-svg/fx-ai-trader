@@ -6773,6 +6773,16 @@ scalp系のr2_shadow_demoted_cellブロック累計352件は「シグナルは�
 - 昇格候補ペアが存在しない（N≥30の戦略ゼロ）ため、全シグナルがShadow止まりで本番転送に到達しない。構造的に0%が継続する状態。
 - EQ Peak ¥359,288 → Current ¥323,366、DD ¥35,922（pip台帳 1,315.3p）。
 
+### 2026-12-04 (Pre-Tokyo Briefing)
+Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100% / PnL=+2.0p** のみ。
+| Strategy | Pair | N | WR% | EV | PnL |
+> **統計的判断**: N=1 は「データなし」に相当。WR・EVは参考値にすぎず、判断不可。
+- 前日はシグナルが一切約定に至らず。block_countsの主因を見ると：
+- **`r2_shadow_demoted_cell`**: scalp系で合計1,130件超（scalp/scalp_eur/scalp_5m/scalp_5m_eur/scalp_5m_gbp/daytrade_1h_usdchf）— R2降格セルがシグナルの大半を吸収している
+- **`order_bar_dedup`**: daytrade系で合計930件超（daytrade_eur 269、daytrade 207、daytrade_eurgbp 164、daytrade_eurjpy 163、daytrade_gbpusd 127）— 重複排除が連続発火
+- **`rnb_usdjpy:no_signal`**: 795件 — RnBエンジンがシグナル生成できない環境
+- **`daytrade_1h_audusd:score_gate`**: 99件 — スコア閾値未達
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
