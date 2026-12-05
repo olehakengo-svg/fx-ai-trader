@@ -121,9 +121,13 @@ def test_hold_forces_shadow_when_v2_enabled(tmp_path, monkeypatch):
 
     counterfactual: modules/demo_trader.py の SQUEEZE_V2_LIVE_HOLD ブロックを
     戻すと _PAIR_PROMOTED 経由で live 送信され本テストが落ちる。
+    2026-12-05: bb_squeeze_breakout × EUR_USD は R2 batch 3 で demote 済みの
+    ため、hold 挙動そのものの pin は registry を外して (demoted=False) 読む。
+    demote との組み合わせは test_hold_plus_r2_demote_blocks_primary_shadow_path。
     """
     monkeypatch.setenv("SQUEEZE_REDESIGN_V2", "1")
     monkeypatch.delenv("SQUEEZE_V2_LIVE_HOLD", raising=False)  # default=1
+    monkeypatch.setattr(demo_trader_mod, "is_shadow_demoted", lambda *_a: False)
 
     trader, bridge, logs, rows = _drive(tmp_path, monkeypatch)
 
@@ -170,3 +174,43 @@ def test_hold_not_applied_when_v2_env_off(tmp_path, monkeypatch):
     )
     assert not any("SQUEEZE_V2_LIVE_HOLD" in str(m) for m in logs)
     assert bridge.open_trade.called, "v1 path must remain untouched by the hold"
+
+
+def test_hold_plus_r2_demote_blocks_primary_shadow_path(tmp_path, monkeypatch):
+    """R2 batch 3 (2026-12-05, PR #401 Codex P2): _PAIR_PROMOTED 在籍 + hold で
+    shadow 強制される bb_squeeze_breakout × EUR_USD は shadow-only primary 経路。
+    live-tier exempt による demote 免除は「live に行く行」限定なので、demoted
+    セルはここで block される (row なし / OANDA 送信なし / block 計上)。
+
+    counterfactual: demo_trader.py の `_r2_demote_exempt` を旧式
+    `_is_live_tier_exempt` に戻すと shadow 行が作られ本テストが落ちる。
+    """
+    monkeypatch.setenv("SQUEEZE_REDESIGN_V2", "1")
+    monkeypatch.delenv("SQUEEZE_V2_LIVE_HOLD", raising=False)  # default=1
+    assert demo_trader_mod.is_shadow_demoted("bb_squeeze_breakout", "EUR_USD")
+
+    trader, bridge, logs, rows = _drive(tmp_path, monkeypatch)
+
+    assert not rows, f"demoted cell must not write a shadow row, got {rows}"
+    assert not bridge.open_trade.called
+    assert trader._block_counts.get("scalp_eur:r2_shadow_demoted_cell") == 1, (
+        trader._block_counts
+    )
+    assert any("[R2_SHADOW_DEMOTE] blocked shadow-tracking cell" in str(m)
+               for m in logs)
+
+
+def test_hold_disabled_keeps_live_exempt_for_demoted_cell(tmp_path, monkeypatch):
+    """scope pin: hold 解除 (SQUEEZE_V2_LIVE_HOLD=0、R1 決裁後) では行は live に
+    行くので、demote 免除 (_PAIR_PROMOTED) は従来どおり効く — R2 shadow demote
+    は live 送信挙動を変えない (live 停止は別の R2、_PAIR_DEMOTED 側)。
+    """
+    monkeypatch.setenv("SQUEEZE_REDESIGN_V2", "1")
+    monkeypatch.setenv("SQUEEZE_V2_LIVE_HOLD", "0")
+    assert demo_trader_mod.is_shadow_demoted("bb_squeeze_breakout", "EUR_USD")
+
+    trader, bridge, logs, rows = _drive(tmp_path, monkeypatch)
+
+    assert rows, f"blocked instead: {trader._block_counts_per_strategy}"
+    assert bridge.open_trade.called
+    assert "scalp_eur:r2_shadow_demoted_cell" not in getattr(trader, "_block_counts", {})

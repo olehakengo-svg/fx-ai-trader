@@ -135,8 +135,11 @@ SHADOW_DEMOTED_CELLS = frozenset({
     # N=50 EV -0.198 PF 0.91). Next cycle: demote if still CRITICAL in alerts
     # >=24h after 12-04 20:18 UTC, release if EV returns positive (registry
     # r2-shadow-demote-batch3-deferred-london-eurusd).
-    # None of the four is a live cell (_PAIR_PROMOTED / _ELITE_LIVE empty for
-    # them; dt_sr_channel_reversal live-demoted 07-02) and none is an ECG #22
+    # None of the four sends live: bb_squeeze_breakout x EUR_USD is still in
+    # DemoTrader._PAIR_PROMOTED (2026-05-07) but SQUEEZE_V2_LIVE_HOLD forces
+    # its winner to shadow, so the pre-block gate's live-tier exemption is
+    # scoped to live-bound rows (_r2_demote_exempt, PR #401 Codex P2);
+    # dt_sr_channel_reversal was live-demoted 07-02; none is an ECG #22
     # primary. Ref: wiki/decisions/r2-shadow-demote-2026-12-05.md
     ("bb_squeeze_breakout", "EUR_USD"),
     ("dt_sr_channel_reversal", "EUR_JPY"),
