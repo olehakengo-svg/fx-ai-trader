@@ -106,3 +106,7 @@ Gate2 (N≥100) 未通過のため保留 → 2026-04-21 に 365d BT 実施で条
 ## Related
 - [[index]] — Tier classification
 - [[roadmap-v2.1]] — Portfolio strategy
+
+## 2026-12-05 R2 shadow demote — EUR_USD セル (rule:R2、autopilot)
+- `(bb_squeeze_breakout, EUR_USD)` を `SHADOW_DEMOTED_CELLS` へ (batch 3、[[r2-shadow-demote-2026-12-05]])。R2 alert 系列で N 到達型: WARN 11-18〜11-25 (EV −1.33〜−1.93 全て ≤ −1.0) → **CRITICAL 19 alert 連続** 11-25 16:47 → 12-05 06:01 (9.6 d)。12-05 06:01 値 N 33 / EV −1.033 / WR 33.3% / Wilson_lo 19.8% (≪ EUR_USD BEV_WR 39.7%) / PF 0.50。系列内で EV 正の print なし。
+- GBP_USD (N 13 / −2.71) / USD_JPY (N 15 / −1.20) は WARN で emission 継続 (per-cell、戦略停止ではない)。live 転送は元々なし (2026-05-03 TRUE_LIVE stop LOCK)。

@@ -59,4 +59,7 @@ def test_demo_trader_shadow_emit_path_calls_demote_registry():
 
     assert "from modules.shadow_demote_registry import is_shadow_demoted" in source
     assert "if is_shadow_demoted(_se_entry_type, instrument):" in source
-    assert "if is_shadow_demoted(entry_type, instrument) and not _is_live_tier_exempt:" in source
+    # 2026-12-05 (rule:R2 batch 3, PR #401 Codex P2): live-tier 免除は
+    # 「live に行く行」限定 (_r2_demote_exempt = exempt ∧ not squeeze v2 hold)。
+    assert "if is_shadow_demoted(entry_type, instrument) and not _r2_demote_exempt:" in source
+    assert "and not _squeeze_v2_live_hold_active(entry_type)" in source

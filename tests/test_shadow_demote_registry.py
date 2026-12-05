@@ -40,6 +40,12 @@ def test_r2_critical_cells_are_demoted():
         ("engulfing_bb", "GBP_USD"),
         ("xs_momentum", "GBP_USD"),
         ("xs_momentum", "USD_JPY"),
+        # 2026-12-05 (rule:R2): batch 3, see
+        # wiki/decisions/r2-shadow-demote-2026-12-05.md
+        ("bb_squeeze_breakout", "EUR_USD"),
+        ("dt_sr_channel_reversal", "EUR_JPY"),
+        ("dt_sr_channel_reversal", "GBP_JPY"),
+        ("wick_imbalance_reversion", "AUD_JPY"),
     }
 
     assert expected == SHADOW_DEMOTED_CELLS
@@ -64,6 +70,34 @@ def test_r2_batch_2026_08_10_deferred_cells_resolved_to_demote():
     assert not is_shadow_demoted("sr_break_retest", "AUD_JPY")
     assert not is_shadow_demoted("dt_sr_channel_reversal", "USD_JPY")
     assert not is_shadow_demoted("three_bar_reversal", "USD_JPY")
+
+
+def test_r2_batch_2026_12_05_persistent_critical_cells_demoted():
+    # Same frozen 08-05 §1 rule applied to the 11-18..12-05 alert series
+    # (37 alerts). Persistent / N-crossing type, EV never positive:
+    assert is_shadow_demoted("bb_squeeze_breakout", "EUR_USD")
+    assert is_shadow_demoted("dt_sr_channel_reversal", "EUR_JPY")
+    assert is_shadow_demoted("dt_sr_channel_reversal", "GBP_JPY")
+    assert is_shadow_demoted("wick_imbalance_reversion", "AUD_JPY")
+    # Deferred under the 08-05 §3 sign-flip rule: EV +0.010..+0.434 for 13
+    # alerts (11-26..12-04), CRITICAL only in the last two (~10h apart).
+    assert not is_shadow_demoted("london_breakout", "EUR_USD")
+    # Cell-level stop must not leak to the same strategies' still-accumulating
+    # pairs (WARN/OK in the 12-05 06:01 alert).
+    assert not is_shadow_demoted("bb_squeeze_breakout", "GBP_USD")
+    assert not is_shadow_demoted("bb_squeeze_breakout", "USD_JPY")
+    assert not is_shadow_demoted("dt_sr_channel_reversal", "EUR_USD")
+    assert not is_shadow_demoted("dt_sr_channel_reversal", "EUR_GBP")
+    assert not is_shadow_demoted("dt_sr_channel_reversal", "GBP_USD")
+    assert not is_shadow_demoted("dt_sr_channel_reversal", "USD_JPY")
+    assert not is_shadow_demoted("wick_imbalance_reversion", "EUR_JPY")
+    assert not is_shadow_demoted("wick_imbalance_reversion", "GBP_JPY")
+    assert not is_shadow_demoted("wick_imbalance_reversion", "EUR_USD")
+    # Cells that were CRITICAL earlier in the series but recovered to EV>0
+    # (release branch of the 08-05 §3 rule) stay out of the registry.
+    assert not is_shadow_demoted("sr_break_retest", "AUD_JPY")
+    assert not is_shadow_demoted("three_bar_reversal", "USD_JPY")
+    assert not is_shadow_demoted("sr_break_retest", "USD_JPY")
 
 
 def test_engulfing_bb_and_xs_momentum_stay_cell_level_not_retired():

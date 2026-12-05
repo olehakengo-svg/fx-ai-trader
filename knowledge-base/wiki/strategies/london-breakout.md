@@ -32,3 +32,7 @@ sum=-88.6p (BUY -49.1p / SELL -39.5p — 両方向負)。R2 alert 13:55Z の WAR
 ## Related
 - [[index]] — Tier classification
 - [[roadmap-v2.1]] — Portfolio strategy
+
+## 2026-12-05 R2 shadow demote batch 3 — EUR_USD セルは保留 (符号 flip 型、rule:R2)
+- R2 alert 系列: CRITICAL 11-18 → 11-26 01:33 (EV −0.83 → −0.015 へ縮小) → **OK 13 alert** 11-26 16:23 → 12-04 07:31 (EV +0.010 / +0.434 / +0.068、N 30-47) → CRITICAL 12-04 20:18 / 12-05 06:01 (N 50 / EV −0.198 / WR 44.0% > BEV 39.7% / PF 0.91、間隔 ~10h)。[[r2-shadow-demote-2026-08-05]] §3 の保留型 = 執行せず。
+- 次 cycle 規則 (凍結): 12-05 20:18Z 以降の alert で CRITICAL 維持なら batch 4 で demote、EV 正復帰なら解除。registry `r2-shadow-demote-batch3-deferred-london-eurusd` (deadline 12-06) が催促。詳細: [[r2-shadow-demote-2026-12-05]] §3。

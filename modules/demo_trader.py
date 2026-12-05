@@ -807,6 +807,21 @@ def _get_base_mode(mode: str) -> str:
     return mode
 
 
+def _squeeze_v2_live_hold_active(entry_type: str) -> bool:
+    """SQUEEZE_V2_LIVE_HOLD (2026-09-10 rule:R3) が winner を shadow 強制する条件。
+
+    _tick_entry の hold ブロックと R2 shadow demote gate の両方が同じ述語を
+    読む (2026-12-05 rule:R2 batch 3、PR #401 Codex P2): hold が効く cell は
+    live 送信が構造的にゼロ = shadow-only primary 経路なので、live-tier exempt
+    (_PAIR_PROMOTED) による demote 免除を適用しない。
+    """
+    return (
+        str(entry_type or "") == "bb_squeeze_breakout"
+        and _os.environ.get("SQUEEZE_REDESIGN_V2") == "1"
+        and _os.environ.get("SQUEEZE_V2_LIVE_HOLD", "1") == "1"
+    )
+
+
 def _mode_is_shadow_only(mode: str) -> bool:
     """MODE_CONFIG で shadow_only=True のモードか (構造的 shadow-only 保証)。
 
@@ -5632,7 +5647,21 @@ class DemoTrader:
                 _block("weekend_gap_tradeable_unconfirmed")
                 return
 
-        if is_shadow_demoted(entry_type, instrument) and not _is_live_tier_exempt:
+        # ── 2026-12-05 (rule:R2 batch 3, PR #401 Codex P2) ──
+        # live-tier exempt (_PAIR_PROMOTED / ELITE) は「live に行く行」にだけ
+        # demote 免除を与える。bb_squeeze_breakout × EUR_USD は _PAIR_PROMOTED
+        # 在籍のまま後段 SQUEEZE_V2_LIVE_HOLD で winner → shadow 強制される
+        # (live 送信 = 構造的ゼロ、R1 未了) ため、免除すると R2 で止めたセルの
+        # shadow 行が primary 経路から蓄積し続け、shadow_emit 経路 (上の
+        # [R2_SHADOW_DEMOTE] skipped shadow_emit) だけが止まる非対称になる。
+        # hold の述語は _squeeze_v2_live_hold_active (hold ブロックと同一)。
+        # PRIME A/B lock は bb_squeeze に候補がない (modules/prime_gate.py) ので
+        # ここで参照しない。pin: tests/test_bb_squeeze_v2_live_hold.py。
+        _r2_demote_exempt = (
+            _is_live_tier_exempt
+            and not _squeeze_v2_live_hold_active(entry_type)
+        )
+        if is_shadow_demoted(entry_type, instrument) and not _r2_demote_exempt:
             _ec_eligible, _ec_id = self._edge_cell_eligible_at_pre_block(
                 entry_type=entry_type,
                 instrument=instrument,
@@ -8019,10 +8048,8 @@ class DemoTrader:
         # 落とし、live 送信挙動を修復前 (= ゼロ) と同一に保つ。
         # Kill-switch: SQUEEZE_V2_LIVE_HOLD (default=1); R1 決裁後に "0" で解除。
         # SQUEEZE_REDESIGN_V2 が無効 (v1 評価器) の場合は適用しない (挙動不変 scope)。
-        _SQUEEZE_V2_LIVE_HOLD = _os.environ.get("SQUEEZE_V2_LIVE_HOLD", "1") == "1"
-        if (_SQUEEZE_V2_LIVE_HOLD
-                and entry_type == "bb_squeeze_breakout"
-                and _os.environ.get("SQUEEZE_REDESIGN_V2") == "1"
+        # 述語は _squeeze_v2_live_hold_active (R2 demote gate と共有、2026-12-05)。
+        if (_squeeze_v2_live_hold_active(entry_type)
                 and not _prime_live_lock):
             if not _is_shadow:
                 _is_shadow = True
