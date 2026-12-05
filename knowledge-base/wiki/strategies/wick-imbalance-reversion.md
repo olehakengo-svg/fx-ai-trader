@@ -72,3 +72,7 @@ Edge cell E10 (GBP_USD force-live) を `DISABLED_CELLS` に追加。30d live via
 
 ## 2026-07-07 GBP_USD PAIR_PROMOTED 除去 → _PAIR_DEMOTED (rule:R2, v2.3 WS1 T1)
 `(wick_imbalance_reversion, GBP_USD)` を `_PAIR_PROMOTED` から除去し `_PAIR_DEMOTED` へ。30d clean live **N=12 WR=41.7% EV=-3.91 -46.9pip** (Wilson_lo 19.3% < BEV 37.9%、all-time live N=14 -63.0p)。07-02 の E10 DISABLE 時点で維持した非セル PAIR_PROMOTED 経路 (当時 n=3 +5.6p) がその後 -46.9p まで出血拡大。live 発火は全期間 100% BUY のため pair 粒度 demote = BUY セル閉鎖と等価。負け 7 件中 6 件が MFE≈0 の premise 即死型。昇格根拠 365d BT (N=40 WR=70.0% EV=+0.123) を live が反証 — [[bt-live-divergence]] 型。Shadow 継続 (原則3)。再昇格は R1 のみ。詳細: [[payoff-asymmetry-diagnosis-2026-07-07]] §7、pin: `tests/test_t1_wick_gbpusd_demote_pin.py`
+
+## 2026-12-05 R2 shadow demote — AUD_JPY セル (rule:R2、autopilot)
+- `(wick_imbalance_reversion, AUD_JPY)` を `SHADOW_DEMOTED_CELLS` へ (batch 3、[[r2-shadow-demote-2026-12-05]])。R2 alert 系列で CRITICAL 11-18〜11-20 (6 alert) / 11-24〜11-26 (4) / **11-27 16:08 → 12-05 06:01 (17 alert 連続、7.6 d)**、EV −2.39〜−6.11 で正の print なし。12-05 06:01 値 N 34 / EV −3.029 / WR 41.2% / Wilson_lo 26.4% / PF 0.58 (payoff 非対称が主因の中間型)。
+- EUR_JPY (N 21 / −5.22) / GBP_JPY (N 13 / −7.42) / EUR_USD / GBP_USD は WARN で emission 継続。GBP_USD の `_PAIR_DEMOTED` (07-07) は live 側で別枠、本件は shadow のみ。

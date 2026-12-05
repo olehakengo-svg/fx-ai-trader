@@ -1828,6 +1828,16 @@
       },
       "resolved": "2026-11-18",
       "resolution": "初週 readout を期日 11-21 の 3 日前倒しで resolve (autopilot 11-18、[[external-hypothesis-scan-round7-2026-11-18]] §4-(vii))。`gh run list --workflow kb-rescue-fold.yml`: 11-14 18:33Z / 11-15 07:19Z / 11-15 19:10Z = rc 2 CONFLICT 14/14 (修正前、11-16 note) → PR #378 (11-16 02:47Z) 以降 **4 run 全て rc 0**: 11-16 07:26Z PRESENT 17 / pruned 17、11-16 22:36Z 0/0、11-17 08:38Z PRESENT 1 / pruned 1、11-17 21:25Z 0/0。`git ls-remote origin 'refs/heads/kb-rescue/*'` = **0 本** (11-18 04:13Z)。人手の座礁救出 PR = 11-16 以降 0 本 (PR #378 の 14 例目同梱は tool `--in-place` fold で人手救出ではない)。前倒しの根拠 = 判定の核 (退避 ref 全件の畳み + prune、rc 0 の継続) は既に起きた事実で、残り 3 日の観測では覆らない。以後の CONFLICT は常設規則 (Discord ⚠️ → autopilot が worktree で `tools/kb_rescue_fold.py --in-place` を走らせ PR に載せる、CLAUDE.md 自走原則) が扱い、本 entry の後継は置かない。限界: 11-16〜17 に発生した座礁は 2 件 (a93f36853 = tool fold / b9ecedddf = session log のみ EMPTY) で、wiki-daily 型 (hot file union) の cron fold 成功例はまだ 0 — 次に wiki-daily 座礁が起きた run の Discord 通知で確認する (記録のみ、entry は置かない)。"
+    },
+    {
+      "id": "r2-shadow-demote-batch3-deferred-london-eurusd",
+      "active": true,
+      "type": "deadline_info",
+      "deadline": "2026-12-06",
+      "doc": "knowledge-base/wiki/decisions/r2-shadow-demote-2026-12-05.md",
+      "message": "R2 shadow demote batch 3 (2026-12-05) で保留した london_breakout × EUR_USD の次 cycle 判定。[[r2-shadow-demote-2026-08-05]] §3 の凍結規則: 直前まで EV 正 (11-26 16:23 → 12-04 07:31 の 13 alert、+0.010〜+0.434) だったセルが直近 2 alert (12-04 20:18 / 12-05 06:01、~10h 間隔、N 50 / EV −0.198 / PF 0.91) で CRITICAL 化 = 符号 flip 型のため執行せず保留。判定 = 2026-12-04 20:18 UTC から 24h 以上後の alert (12-05 20:18Z 以降、raw/audits/shadow-promote-r2-alert-*) で当該セルが CRITICAL (N≥30 ∧ EV<0) を維持していれば batch 4 として modules/shadow_demote_registry.py の SHADOW_DEMOTED_CELLS へ per-cell 追加 (同形式 PR、rule:R2、open live 0 の窓で merge)。EV が正へ復帰 (OK) していれば保留解除 = 本 entry を resolve (理由 = 解除)。WARN (N<30、EV 負) なら『N<30 で gate 外』として resolve し、alert 系列の再 CRITICAL 化に任せる。判定は alert の集計値のみで行い、当該セルの outcome 行を直接読まない。08-05 の保留 2 セルは registry 外 (MEMORY のみ) で次 cycle が 5 日遅れたため、本 batch から registry で催促する。",
+      "condition": "12-05 20:18Z 以降の alert を 24h+ 分読み、(a) CRITICAL 維持 → batch 4 PR で demote + 本 entry resolve、(b) EV 正復帰 → resolve (解除)、(c) N<30 WARN → resolve (gate 外) — のいずれかが decisions/r2-shadow-demote-2026-12-05.md §3 追記 + 本 entry の resolution に記録されていること",
+      "reachability": "Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 12-06 超過で 12-07 00:20Z に TRIGGERED。autopilot が raw/audits/shadow-promote-r2-alert-2026-12-05-2*.md 以降 (r2-alert-scheduled.yml、約 3 本/日) の london_breakout × EUR_USD 行 (All Cells 表) を読んで (a)/(b)/(c) を執行する。"
     }
   ]
 }

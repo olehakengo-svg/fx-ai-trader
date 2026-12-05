@@ -105,6 +105,43 @@ SHADOW_DEMOTED_CELLS = frozenset({
     ("engulfing_bb", "GBP_USD"),
     ("xs_momentum", "GBP_USD"),
     ("xs_momentum", "USD_JPY"),
+    # 2026-12-05 (rule:R2): batch 3 of the same alert series, same frozen
+    # mechanical rule as 08-05 §1 (CRITICAL = 30d N>=30 & EV<0, sustained
+    # across alerts >=24h apart; N-crossing type counts when EV <= -1.0 in
+    # every alert). Evidence = raw/audits/shadow-promote-r2-alert-2026-11-18
+    # .. 2026-12-05-0601 (37 alerts, ~3/day). No cell below ever printed a
+    # positive EV in that window; the WARN gaps are N dipping under 30 as
+    # the 30d window rolls, with EV unchanged or worse.
+    #   bb_squeeze_breakout x EUR_USD   N-crossing: WARN EV -1.33..-1.93
+    #     (11-18..11-25), CRITICAL in all 19 alerts 11-25 16:47 -> 12-05
+    #     06:01 (9.6 d), EV -1.03..-1.76, WR 33.3%, Wilson_lo 19.8% <<
+    #     EUR_USD BEV_WR 39.7%, PF 0.50
+    #   dt_sr_channel_reversal x EUR_JPY  CRITICAL 11-19 15:16 -> 11-22
+    #     05:05 (8 alerts) and 11-24 16:57 -> 11-28 15:01 (10 alerts) and
+    #     12-04 07:31 -> 12-05 06:01; EV -0.60 -> -2.89 monotone, last
+    #     non-negative print 11-18 (+0.000 at 15/15). WR 36.7%, Wilson_lo
+    #     21.9% < EUR_JPY BEV_WR 33.7%, PF 0.58
+    #   dt_sr_channel_reversal x GBP_JPY  CRITICAL 11-18 00:31 -> 11-20
+    #     23:40 (8 alerts) and 12-02 01:12 -> 12-05 06:01 (5 alerts, 77h);
+    #     WARN gap EV -6.9..-9.0. N=35 EV -9.04 WR 20.0% Wilson_hi 35.9%
+    #     PF 0.19 — the deepest cell in the series
+    #   wick_imbalance_reversion x AUD_JPY  CRITICAL in all 17 alerts
+    #     11-27 16:08 -> 12-05 06:01 (7.6 d) after two earlier CRITICAL
+    #     stretches (11-18..11-20, 11-24..11-26); EV -2.39..-6.11 throughout.
+    #     N=34 EV -3.03 WR 41.2% Wilson_lo 26.4% PF 0.58
+    # Deferred (08-05 §3 sign-flip rule): london_breakout x EUR_USD — OK with
+    # EV +0.010..+0.434 for 13 alerts 11-26 16:23 -> 12-04 07:31, CRITICAL
+    # only in the last two alerts (12-04 20:18 / 12-05 06:01, ~10h apart,
+    # N=50 EV -0.198 PF 0.91). Next cycle: demote if still CRITICAL in alerts
+    # >=24h after 12-04 20:18 UTC, release if EV returns positive (registry
+    # r2-shadow-demote-batch3-deferred-london-eurusd).
+    # None of the four is a live cell (_PAIR_PROMOTED / _ELITE_LIVE empty for
+    # them; dt_sr_channel_reversal live-demoted 07-02) and none is an ECG #22
+    # primary. Ref: wiki/decisions/r2-shadow-demote-2026-12-05.md
+    ("bb_squeeze_breakout", "EUR_USD"),
+    ("dt_sr_channel_reversal", "EUR_JPY"),
+    ("dt_sr_channel_reversal", "GBP_JPY"),
+    ("wick_imbalance_reversion", "AUD_JPY"),
     ("bb_rsi_reversion", "EUR_USD"),
     ("bb_rsi_reversion", "GBP_USD"),
     ("bb_rsi_reversion", "USD_JPY"),

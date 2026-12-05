@@ -1,0 +1,73 @@
+# R2 shadow demote batch 3 — 2026-12-05 (持続 CRITICAL 4 セル執行 / 符号 flip 型 1 セル保留、rule:R2)
+
+> **rule:R2 (Fast & Reactive — Shadow 降格)**。live 転送・tier・Kelly・env は不変更。変更 = `modules/shadow_demote_registry.py` の per-cell 追加 (emission 停止) + test pin 同期のみ。
+> 起点: `raw/audits/shadow-promote-r2-alert-2026-12-05-0601.md` (CRITICAL 5) ← 11-18 00:31 → 12-05 06:01 の **37 alert 系列** (約 3 本/日) との突合。
+> 判定規則 = [[r2-shadow-demote-2026-08-05]] §1 で**凍結済みの機械規則**をそのまま適用 (新しい閾値・セグメントは一切持ち込まない)。batch 2 ([[r2-shadow-demote-2026-08-10]]、autopilot 執行) と同形式。執行者 = autopilot 2026-12-05 (土曜、open live 0 / shadow 0 の窓)。
+
+## 0. なぜ 4 ヶ月空いたか (開示)
+
+08-10 batch 2 以降、R2 alert 系列は毎日 CRITICAL 3〜7 セルを出し続けていたが (index 行の「R2 CRITICAL 7 / WARN 16」等)、batch 3 は起票されなかった。MEMORY `project_r2_shadow_demote_batch_2026_08_05` の How-to-apply (「次に R2 alert を見るセッションは機械規則で判定し同形式 PR」) が registry 監視外 = cron の催促なしで、autopilot は期日到来 entry のみを消化していた。本 batch で保留セルを registry entry にし、次 cycle が機械催促されるようにする (§3)。11 月に CRITICAL を経て EV 正へ復帰したセルがある (§4) = 4 ヶ月の空白は「止めるべきセルを止めなかった」と「止めなくてよかったセルを止めなかった」の両方を含む。前者の shadow 出血は統計計算に使わない (P-10 非抵触) が、`dt_sr_channel_reversal × GBP_JPY` は 11-05 alert で既に N 36 / EV −8.30 ([[dt-sr-channel-reversal]] 11-06 節) = 1 ヶ月放置。
+
+## 1. 判定規則 (08-05 §1 不改変)
+
+- **執行**: alert gate (30d、N≥30 ∧ EV<0 = CRITICAL) を **24h 以上離れた複数 alert で持続**して満たすセル。N 到達型 (WARN→CRITICAL が N 閾値横断のみで、EV が全 alert で ≤ −1.0) も持続と見なす。
+- **保留**: 直近 alert のみで CRITICAL 化し、かつ直前まで EV 正だった符号 flip 型。次 cycle で 24h+ 持続なら執行、EV 正復帰なら保留解除。
+- **形態**: セル単位 registry (code)。戦略単位 env var 除去は不採用 (健全セル巻き添え / env トグルは pin にならない)。
+- **根拠は `pnl_pips` 由来の N/EV/WR/PF/Wilson のみ**。`close_reason` 不使用 (MEMORY `project_sl_hit_label_collision_2026_08_07`)。
+
+## 2. 執行 4 セル (12-05 06:01 alert の値 / 系列内の軌跡)
+
+| セル | 型 | N | EV | WR | Wilson_lo | PF | 軌跡 (11-18 → 12-05、37 alert) |
+|---|---|---:|---:|---:|---:|---:|---|
+| bb_squeeze_breakout × EUR_USD | N 到達型 | 33 | −1.033 | 33.3% | 19.8% | 0.50 | WARN 11-18〜11-25 (N 23-27、EV −1.33〜−1.93 全て ≤ −1.0) → **CRITICAL 19 alert 連続** 11-25 16:47 → 12-05 06:01 (9.6 d)。EV −1.03〜−1.76、一度も正なし。Wilson_lo 19.8% ≪ EUR_USD BEV_WR 39.7% |
+| dt_sr_channel_reversal × EUR_JPY | 持続型 | 30 | −2.887 | 36.7% | 21.9% | 0.58 | CRITICAL 11-19 15:16 → 11-22 05:05 (8 alert、62h) / 11-24 16:57 → 11-28 15:01 (10 alert、94h) / 12-02 / 12-04 07:31 → 12-05 06:01。WARN の切れ目は N が 27-29 に落ちた窓ロール (EV −0.8〜−3.6 で不変〜悪化)。最後の非負 print = 11-18 15:05 の +0.000 (15/15) で、以後 EV −0.60 → −2.89 単調悪化。Wilson_lo 21.9% < EUR_JPY BEV_WR 33.7% |
+| dt_sr_channel_reversal × GBP_JPY | 持続型 | 35 | −9.043 | 20.0% | 10.0% | 0.19 | CRITICAL 11-18 00:31 → 11-20 23:40 (8 alert、71h) → WARN 11-21〜12-01 (N 26-29、EV −6.9〜−9.0) → **CRITICAL 12-02 01:12 → 12-05 06:01 (5 alert、77h)**。Wilson_hi 35.9% でも BEV に届かない。11-05 alert で既に N 36 / −8.30 ([[dt-sr-channel-reversal]] 11-06 節) = 系列最深 |
+| wick_imbalance_reversion × AUD_JPY | 持続型 | 34 | −3.029 | 41.2% | 26.4% | 0.58 | CRITICAL 11-18〜11-20 00:17 (6 alert) / 11-24 16:57 → 11-26 01:33 (4 alert) / **11-27 16:08 → 12-05 06:01 (17 alert 連続、7.6 d)**。EV −2.39〜−6.11、一度も正なし。AUD_JPY は friction 表未掲載 (BEV 不明) だが EV 負は friction 控除前の gross ではなく alert の net 定義 |
+
+値凍結の注意 (08-10 doc §2 と同じ): 11-28 → 12-01 / 12-04 → 12-05 の値固定は週末 (11-28 土 / 11-29 日、12-05 土) で feed 断ではない。独立観測を伴う持続は各セルとも平日区間で 24h+ 確保 (bb_squeeze 11-25 → 11-27 N 30→32→31、wick 11-30 → 12-03 N 31→33→35→39、dt_sr GBP_JPY 12-02 → 12-04 N 31→32→34→38)。
+
+## 3. 保留 1 セル (符号 flip 型、次 cycle 規則)
+
+| セル | 軌跡 | 理由 |
+|---|---|---|
+| london_breakout × EUR_USD | CRITICAL 11-18 → 11-26 01:33 (EV −0.83 → −0.015 へ縮小) → **OK 13 alert** 11-26 16:23 → 12-04 07:31 (EV +0.010 / +0.434 / +0.068) → CRITICAL 12-04 20:18 / 12-05 06:01 (N 50、EV −0.198、PF 0.91、WR 44.0% > BEV 39.7%) | 8 日間 EV 正の直後 ~10h で CRITICAL 化 = 08-05 §3 の保留型そのもの。CRITICAL 2 回の間隔 ~10h < 24h |
+
+**次 cycle 規則 (凍結、08-05 §3 と同文)**: 2026-12-04 20:18 UTC から 24h 以上後の alert (= 12-05 20:18Z 以降) で当該セルが CRITICAL を維持していれば追加バッチで registry へ執行。EV が正へ復帰していれば保留解除。registry `r2-shadow-demote-batch3-deferred-london-eurusd` (deadline 12-06 → Tier A cron 12-07 00:20Z に TRIGGERED) が催促する。判定は alert 値のみ (本セルの outcome 行を直接読まない)。
+
+## 4. 系列内で CRITICAL を経たが現在 CRITICAL でないセル (記録のみ、非執行)
+
+| セル | 軌跡 | 扱い |
+|---|---|---|
+| sr_break_retest × AUD_JPY | CRITICAL 11-18 → 11-27 16:08 (EV −3.74 → −0.06 へ単調縮小) → OK 11-28 (+0.353) → CRITICAL 11-29〜11-30 (−0.137) → **OK 12-01 → 12-05 (+0.75 / +1.26 / +0.29)**、N 54 | 08-05 §3 の「EV 正復帰 = 保留解除」側。4 ヶ月空白の間に執行していれば 11-18〜11-27 の持続で demote されていたセル = 空白が結果的に正しかった例 (ただし事後の正当化であり、規則は変えない) |
+| sr_break_retest × USD_JPY | CRITICAL 11-18 → 12-02 (15 日、EV −0.05〜−0.91、PF 0.80-0.99) → WARN 12-03〜 (N 25-28、EV −0.8〜−1.2) | 現在 N<30 で gate 外。EV は負のまま = 次に N≥30 へ戻れば 24h 持続で執行候補。WR 48-50% は USD_JPY BEV 34.4% を大きく上回る高WR×負EV 型 (payoff 署名) |
+| three_bar_reversal × USD_JPY | CRITICAL 11-18 → 11-21 14:12 (EV −0.17〜−0.43) → WARN (−0.018) → **OK 11-24 → 12-05 (+0.04〜+1.03)**、N 26 | 保留解除側 |
+| lin_reg_channel × EUR_USD | OK (EV +1.5、N 29) 11-18〜11-25 → CRITICAL 11-26 16:23 の 1 回 (−0.470、N 30) → WARN (N 26-29、−0.48〜−1.30) | 1 回のみ = 非持続。N<30 |
+
+## 5. 統計的性格の分離 (誤読防止)
+
+- **dt_sr_channel_reversal × GBP_JPY / bb_squeeze_breakout × EUR_USD は素直な劣化型** (WR 20% / 33%、Wilson_hi が BEV_WR に届かない)。
+- **dt_sr_channel_reversal × EUR_JPY / wick_imbalance_reversion × AUD_JPY は中間型** (WR 37-41%、Wilson_lo は BEV 未満、Wilson_hi は超える) — payoff 非対称 (PF 0.58) が主因で、v2.3 WS-Diag の「高WR×負EV」群には入らない。
+- R2 は shadow 出血を止めるだけで entry の可能性を否定しない。再 shadow 化 / live 化は R1 のみ。
+- 本 batch で `dt_sr_channel_reversal` は AUD_JPY (08-05) + EUR_JPY + GBP_JPY の 3 セルが demote 済み。EUR_GBP / EUR_USD / GBP_USD / USD_JPY は WARN/OK で emission 継続 = 戦略停止ではない。`SHADOW_RETIRED_STRATEGIES` には入れない (08-10 §4 と同じ根拠強度の理由)。
+
+## 6. LOCK / pre-reg との相互作用 (開示)
+
+- 執行 4 セルはいずれも **live セルではない** (`_PAIR_PROMOTED` / `_ELITE_LIVE` に該当なし、dt_sr_channel_reversal は 07-02 LIVE demote 済み、wick_imbalance_reversion × GBP_USD は 07-07 `_PAIR_DEMOTED`)。live 転送に変化なし。
+- ECG #22 (`ecg-forward-second-look` 2027-01-31) の primary は session_time_bias ×2 (残存) で、本 batch の 4 セルは非 primary。ただし `shadow_demote_registry.py` の変更は epoch 境界として ECG の層化 permutation に自動的に取り込まれる (v2 §4、08-05 §4 と同じ)。
+- registry の active entry で本 4 セルを entry_type に持つものはなし (`alpha-scan-b7-b8-livecell-recheck` / `hourblock-class-exempt-r2-rollback` の message にも非該当を確認)。E1 / E12 / MoF / rnb / sr_anti_hunt の LOCK 母集団に非接触。
+- **判定に outcome の joint 計算は一切していない** (alert の集計値のみ、P-10 型凍結遵守)。
+
+## 7. 実効と検証
+
+- 経路: `modules/demo_trader.py` `is_shadow_demoted(entry_type, instrument)` gate (shadow_emit 経路 + pre-block 経路、`_is_live_tier_exempt` は false のまま) → 該当セルの shadow emit を skip + `[R2_SHADOW_DEMOTE]` ログ。
+- test: `tests/test_shadow_demote_registry.py` — expected set 29 → **33 セル**、`test_r2_batch_2026_12_05_persistent_critical_cells_demoted` (執行 4 / 保留 1 の非 demote / 同戦略健全セル 9 の非漏れ / 保留解除側 3 セルの非 demote)。`tests/test_shadow_promote_r2_alert.py` の `missing_cells` 検査は synthetic cell で registry 非依存のため不変。
+- 実効の読み手: 次 alert (12-05 20:18Z 以降) の「Apply Demote Suggestion / Missing CRITICAL cells」が 5 → 1 (london_breakout のみ) になること、`[R2_SHADOW_DEMOTE] skipped shadow_emit` ログが 4 セルで出ること (Render app log)。
+- deploy: `modules/` 変更 = Render auto-deploy 1 回。merge 窓 = 土曜 (open live 0 / shadow 0 / OANDA open 0、市場 closed) = market-safe。`storm_guard` 状態消失 25 例目になる (deploy 由来、material 0 = open live 0)。
+
+## 8. 関連
+
+- [[r2-shadow-demote-2026-08-05]] (batch 1、判定規則の出典) / [[r2-shadow-demote-2026-08-10]] (batch 2、autopilot 執行の前例)
+- `raw/audits/shadow-promote-r2-alert-2026-11-18-0031.md` 〜 `-2026-12-05-0601.md` (一次証拠 37 本)
+- [[dt-sr-channel-reversal]] / [[bb-squeeze-breakout]] / [[wick-imbalance-reversion]] / [[london-breakout]]
+- [[payoff-asymmetry-diagnosis-2026-07-07]] / [[friction-analysis]] (BEV_WR)
+- [[2026-12-05-session]]

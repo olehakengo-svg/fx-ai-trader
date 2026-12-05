@@ -1,5 +1,12 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-05 — fix(shadow): R2 shadow demote batch 3 — 持続 CRITICAL 4 セル (bb_squeeze×EUR_USD / dt_sr×EUR_JPY / dt_sr×GBP_JPY / wick×AUD_JPY) を per-cell registry へ、london_breakout×EUR_USD は符号 flip 型で保留 (rule:R2)
+
+- **判定**: [[r2-shadow-demote-2026-08-05]] §1 の凍結機械規則 (24h+ 持続 CRITICAL / N 到達型は EV 全 alert ≤ −1.0) を 11-18 00:31 → 12-05 06:01 の 37 alert 系列に適用。執行 4 セルは系列内で一度も EV 正を print していない (bb_squeeze×EUR_USD CRITICAL 19 連続 9.6 d / wick×AUD_JPY 17 連続 7.6 d / dt_sr×GBP_JPY N 35 EV −9.04 WR 20% / dt_sr×EUR_JPY 持続区間 62h + 94h)。london_breakout×EUR_USD は 11-26〜12-04 の 13 alert で EV 正 → 12-04 20:18 に CRITICAL 化 (~10h) = 保留、次 cycle は registry `r2-shadow-demote-batch3-deferred-london-eurusd` (12-06) が催促。決裁: [[r2-shadow-demote-2026-12-05]]
+- **変更**: `modules/shadow_demote_registry.py` `SHADOW_DEMOTED_CELLS` 29 → 33 セル + `tests/test_shadow_demote_registry.py` pin (執行 4 / 保留 1 / 同戦略健全セル 9 / 復帰 3 の非漏れ)。live 転送・tier・Kelly・env 不変更 (4 セルとも live セルでない)。
+- **開示**: batch 2 (08-10) 以降 4 ヶ月 batch が起票されなかった (registry 監視外 = cron 催促なし)。dt_sr×GBP_JPY は 11-05 alert で既に N 36 / −8.30 = 1 ヶ月放置。sr_break_retest×AUD_JPY / three_bar_reversal×USD_JPY は同期間に CRITICAL → EV 正復帰 (保留解除側、非執行)。ECG #22 primary 非該当、epoch 境界としてのみ取り込み。
+- **merge / deploy**: 土曜 (市場 closed、open live 0 / shadow 0) = market-safe 窓。詳細: [[2026-12-05-session]]
+
 ## 2026-12-04 — docs(KB)+registry: dd-ledger broker-close readout = 期日到来・`OANDA_SL_TP` 0 件 → estimand 再定義で resolve (engine 経路 6/6 一致 +¥20 確認 + CF pin 9+8 ケース) / sprint-1122 中間チェック (巡目 code 中央値 0、P1 0、窓違反 0、deploy 直後 fill 0/7、`start_failed` 2 件初出) (rule:R3 記録のみ)
 
 - **`dd-ledger-broker-close-first-booking-readout` (12-04)**: deploy (11-04) 後の live 決済 6/6 が全て engine 同 tick 検知の `SL_HIT` (broker 先行 SL → close PUT 404) = `OANDA_SL_TP` は構造的に engine 停止中の決済にしか現れない。6 件目 carry_dip #1347164 (+2.0p) の計上を `eq_current_jpy` ¥323,346.23 → **¥323,366.23 (+¥20.00、一致)** で確認、lot 0.2 不変。11-24 note / close review §4 #3 の方針どおり「engine 経路 6/6 実測一致 + broker-only 経路は CF pin (`tests/test_dd_ledger_books_broker_closes_r3.py` 9 ケース [11-04 の『8 本』は計数誤り] + units 8 ケース、17 passed)」で **resolve**。[[dd-ledger-broker-close-booking-r3-2026-11-04]] §5.1 に 6 件の表。残余 = engine 停止中の broker 決済初例は wiki-daily close_reason 計数で自然観測 (新 entry なし)。
