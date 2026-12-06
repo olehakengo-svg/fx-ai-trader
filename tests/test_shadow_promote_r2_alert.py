@@ -197,3 +197,129 @@ def test_dedup_violation_rows_are_excluded(tmp_path):
     assert cell["severity"] == "WARN"
     assert result["summary"]["critical_count"] == 0
     assert exit_code == 0
+
+
+# --- 2026-12-06 (rule:R3): registry reader must not be vacuous -------------
+# From 2026-05-08 to 2026-12-05 every one of the 762 alert reports printed
+# "Missing CRITICAL cells" == number of CRITICAL cells, because the script,
+# run as `python3 tools/shadow_promote_r2_alert.py` (sys.path[0] = tools/),
+# could not import `modules.shadow_demote_registry` and the failure was
+# swallowed into an empty registry. The pytest import path masked it (rootdir
+# on sys.path), so the positive control below runs the module the way the
+# workflow does: from tools/ with no project root on sys.path.
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+_TOOLS_DIR = Path(spr2.__file__).resolve().parent
+_ROOT = _TOOLS_DIR.parent
+
+
+def test_apply_demote_suggestion_reads_registry_when_run_from_tools_dir():
+    code = (
+        "import json, sys\n"
+        "sys.path[:] = [p for p in sys.path if p not in (%r, '')]\n"
+        "sys.path.insert(0, %r)\n"
+        "import shadow_promote_r2_alert as t\n"
+        "r = t.build_apply_demote_suggestion([\n"
+        "  {'strategy': 'bb_rsi_reversion', 'instrument': 'EUR_USD', 'severity': 'CRITICAL'},\n"
+        "  {'strategy': 'new_bad_cell', 'instrument': 'EUR_USD', 'severity': 'CRITICAL'},\n"
+        "])\n"
+        "print(json.dumps(r))\n"
+    ) % (str(_ROOT), str(_TOOLS_DIR))
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=str(_TOOLS_DIR),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    out = json.loads(proc.stdout.strip().splitlines()[-1])
+    assert out["registry_readable"] is True, proc.stderr
+    assert out["registry_import_error"] is None
+    assert out["registry_cell_count"] >= 33
+    assert ["bb_rsi_reversion", "EUR_USD"] in out["existing_cells"]
+    assert ["bb_rsi_reversion", "EUR_USD"] in out["already_registered_cells"]
+    assert out["missing_cells"] == [["new_bad_cell", "EUR_USD"]]
+
+
+def test_apply_demote_suggestion_fails_loud_when_registry_unreadable(tmp_path, capsys):
+    def _broken_loader():
+        raise ModuleNotFoundError("No module named 'modules'")
+
+    suggestion = spr2.build_apply_demote_suggestion(
+        [{"strategy": "bb_rsi_reversion", "instrument": "EUR_USD", "severity": "CRITICAL"}],
+        registry_loader=_broken_loader,
+    )
+    assert suggestion["registry_readable"] is False
+    assert "ModuleNotFoundError" in suggestion["registry_import_error"]
+    # unknown, not "all CRITICAL are missing"
+    assert suggestion["missing_cells"] == []
+    assert suggestion["existing_cells"] == []
+    assert "registry unreadable" in capsys.readouterr().err
+
+    result = {
+        "generated_at": NOW.isoformat(),
+        "source_url": "x",
+        "lookback_days": 30,
+        "summary": spr2.summarize([], promoted_count=0),
+        "promoted_strategies": [],
+        "cells": [],
+        "report_path": None,
+        "discord_alert_sent": False,
+        "apply_demote_suggestion": suggestion,
+    }
+    md = spr2.render_markdown(result)
+    assert "Registry unreadable" in md
+    assert "Missing CRITICAL cells" not in md
+
+
+def test_run_exit_code_1_when_registry_unreadable_even_without_critical(tmp_path, monkeypatch):
+    def _broken_loader():
+        raise ImportError("boom")
+
+    monkeypatch.setattr(spr2, "_load_registry_cells", _broken_loader)
+    # build_apply_demote_suggestion binds the default at def time; patch via
+    # a wrapper so run() sees the broken loader.
+    orig = spr2.build_apply_demote_suggestion
+    monkeypatch.setattr(
+        spr2,
+        "build_apply_demote_suggestion",
+        lambda cells, **kw: orig(cells, registry_loader=_broken_loader, **kw),
+    )
+    result, exit_code = spr2.run(
+        _trades("n30_good", 30, 0.5),
+        _promoted("n30_good"),
+        now=NOW,
+        report_dir=tmp_path,
+        write_md=True,
+        apply_demote=True,
+    )
+    assert result["summary"]["critical_count"] == 0
+    assert result["apply_demote_suggestion"]["registry_readable"] is False
+    assert exit_code == 1
+    assert "Registry unreadable" in Path(result["report_path"]).read_text(encoding="utf-8")
+
+
+def test_run_registry_readable_lists_registered_critical_as_not_missing(tmp_path):
+    result, exit_code = spr2.run(
+        _trades("bb_rsi_reversion", 30, -0.5, instrument="EUR_USD"),
+        _promoted("bb_rsi_reversion"),
+        now=NOW,
+        report_dir=tmp_path,
+        write_md=True,
+        apply_demote=True,
+    )
+    s = result["apply_demote_suggestion"]
+    assert s["registry_readable"] is True
+    assert s["already_registered_cells"] == [("bb_rsi_reversion", "EUR_USD")]
+    assert s["missing_cells"] == []
+    md = Path(result["report_path"]).read_text(encoding="utf-8")
+    assert "Already registered CRITICAL cells: `1`" in md
+    assert "Missing CRITICAL cells: `0`" in md
+    assert exit_code == 1

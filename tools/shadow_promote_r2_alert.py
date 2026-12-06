@@ -24,6 +24,13 @@ from pathlib import Path
 from typing import Any, Callable
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# When run as `python3 tools/shadow_promote_r2_alert.py` (r2-alert-scheduled.yml),
+# sys.path[0] is tools/, not the project root, so `import modules.*` fails.
+# From 2026-05-08 to 2026-12-05 that failure was swallowed below and every
+# alert reported "Missing CRITICAL cells" == all CRITICAL cells (762/762
+# reports, registry never read). Fixed 2026-12-06 (rule:R3).
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
 
 DEFAULT_API = "https://fx-ai-trader.onrender.com"
 DEFAULT_LIMIT = 2000
@@ -398,9 +405,20 @@ def render_markdown(result: dict[str, Any]) -> str:
         lines.append("## Apply Demote Suggestion")
         lines.append("")
         lines.append(f"- Registry: `{suggestion['registry_path']}`")
-        lines.append(f"- Missing CRITICAL cells: `{len(suggestion['missing_cells'])}`")
-        for strategy, instrument in suggestion["missing_cells"]:
-            lines.append(f"- Add `({strategy!r}, {instrument!r})`")
+        if not suggestion.get("registry_readable", True):
+            lines.append(
+                "- ⚠️ Registry unreadable: "
+                f"`{suggestion.get('registry_import_error')}` — missing list NOT computed"
+            )
+        else:
+            lines.append(f"- Registry cells: `{suggestion.get('registry_cell_count', 0)}`")
+            lines.append(
+                "- Already registered CRITICAL cells: "
+                f"`{len(suggestion.get('already_registered_cells', []))}`"
+            )
+            lines.append(f"- Missing CRITICAL cells: `{len(suggestion['missing_cells'])}`")
+            for strategy, instrument in suggestion["missing_cells"]:
+                lines.append(f"- Add `({strategy!r}, {instrument!r})`")
     lines.append("")
     lines.append("## All Cells")
     lines.append("")
@@ -418,29 +436,56 @@ def render_markdown(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _load_registry_cells() -> set[tuple[str, str]]:
+    """Read SHADOW_DEMOTED_CELLS from modules/shadow_demote_registry.py."""
+    from modules.shadow_demote_registry import SHADOW_DEMOTED_CELLS
+    return {(str(s), str(i)) for s, i in SHADOW_DEMOTED_CELLS}
+
+
 def build_apply_demote_suggestion(
     cells: list[dict[str, Any]],
     *,
     registry_path: Path = REGISTRY_PATH,
+    registry_loader: Callable[[], set[tuple[str, str]]] = _load_registry_cells,
 ) -> dict[str, Any]:
-    """Return read-only registry additions for currently CRITICAL cells."""
+    """Return read-only registry additions for currently CRITICAL cells.
+
+    The registry read must never degrade silently: an unreadable registry is
+    reported as ``registry_readable=False`` with the error text, and the
+    missing list is left empty (unknown), instead of pretending the registry
+    is empty and listing every CRITICAL cell as missing (the 2026-05-08 ..
+    2026-12-05 vacuous reader).
+    """
+    registry_error: str | None = None
     try:
-        from modules.shadow_demote_registry import SHADOW_DEMOTED_CELLS
-    except Exception:
-        existing: set[tuple[str, str]] = set()
-    else:
-        existing = set(SHADOW_DEMOTED_CELLS)
+        existing = set(registry_loader())
+    except Exception as e:  # noqa: BLE001 - surfaced, not swallowed
+        existing = set()
+        registry_error = f"{type(e).__name__}: {e}"
+        print(
+            f"WARNING: shadow demote registry unreadable ({registry_error}); "
+            "missing_cells not computed",
+            file=sys.stderr,
+        )
     critical_cells = sorted(
         (str(c["strategy"]), str(c["instrument"]))
         for c in cells
         if c["severity"] == "CRITICAL" and c.get("instrument")
     )
-    missing = [cell for cell in critical_cells if cell not in existing]
+    missing = (
+        [cell for cell in critical_cells if cell not in existing]
+        if registry_error is None
+        else []
+    )
     return {
         "mode": "read_only",
         "registry_path": str(registry_path),
+        "registry_readable": registry_error is None,
+        "registry_import_error": registry_error,
+        "registry_cell_count": len(existing),
         "critical_cells": critical_cells,
         "existing_cells": sorted(existing),
+        "already_registered_cells": [c for c in critical_cells if c in existing],
         "missing_cells": missing,
         "note": "Review these cells and edit modules/shadow_demote_registry.py in a separate human-approved change.",
     }
@@ -523,8 +568,10 @@ def run(
         "discord_alert_sent": False,
         "apply_demote_suggestion": None,
     }
+    registry_unreadable = False
     if apply_demote:
         result["apply_demote_suggestion"] = build_apply_demote_suggestion(cells)
+        registry_unreadable = not result["apply_demote_suggestion"]["registry_readable"]
     if write_md:
         result["report_path"] = str(write_report(render_markdown(result), now, report_dir))
     critical = [c for c in cells if c["severity"] == "CRITICAL"]
@@ -534,7 +581,9 @@ def run(
             webhook_url=webhook_url,
             report_path=Path(result["report_path"]) if result["report_path"] else None,
         )
-    return result, (1 if critical else 0)
+    # An unreadable registry is a tool defect: fail loud (exit 1) even with
+    # zero CRITICAL cells so the workflow step does not report success.
+    return result, (1 if (critical or registry_unreadable) else 0)
 
 
 def _smoke_trades(now: datetime) -> tuple[list[dict], list[dict[str, str]]]:
