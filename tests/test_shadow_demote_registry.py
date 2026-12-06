@@ -28,6 +28,7 @@ def test_r2_critical_cells_are_demoted():
         ("dt_sr_channel_reversal", "AUD_JPY"),
         ("engulfing_bb", "EUR_USD"),
         ("london_breakout", "GBP_USD"),
+        ("london_breakout", "EUR_USD"),
         ("ma_regime_switch", "USD_JPY"),
         ("sr_break_retest", "EUR_JPY"),
         ("sr_break_retest", "GBP_JPY"),
@@ -79,9 +80,14 @@ def test_r2_batch_2026_12_05_persistent_critical_cells_demoted():
     assert is_shadow_demoted("dt_sr_channel_reversal", "EUR_JPY")
     assert is_shadow_demoted("dt_sr_channel_reversal", "GBP_JPY")
     assert is_shadow_demoted("wick_imbalance_reversion", "AUD_JPY")
-    # Deferred under the 08-05 §3 sign-flip rule: EV +0.010..+0.434 for 13
-    # alerts (11-26..12-04), CRITICAL only in the last two (~10h apart).
-    assert not is_shadow_demoted("london_breakout", "EUR_USD")
+    # Deferred on 12-05 under the 08-05 §3 sign-flip rule: EV +0.010..+0.434
+    # for 13 alerts (11-26..12-04), CRITICAL only in the last two (~10h
+    # apart). Batch 4 (2026-12-06): still CRITICAL in the first alert >=24h
+    # after 12-04 20:18 UTC (12-06 05:50 UTC, N=50 EV -0.198) -> demoted.
+    assert is_shadow_demoted("london_breakout", "EUR_USD")
+    # The deferral branch itself stays pinned: nothing else from the 12-05
+    # non-execution table (§4) was pulled in by batch 4.
+    assert not is_shadow_demoted("lin_reg_channel", "EUR_USD")
     # Cell-level stop must not leak to the same strategies' still-accumulating
     # pairs (WARN/OK in the 12-05 06:01 alert).
     assert not is_shadow_demoted("bb_squeeze_breakout", "GBP_USD")
@@ -124,8 +130,9 @@ def test_usdchf_hourly_bleeder_cells_demoted():
     # Per-cell stop, not a strategy retirement: the same strategies stay
     # alive on their other pairs (vol_surge_detector is SCALP_SENTINEL
     # live on USD_JPY). london_breakout x GBP_USD moved to the demoted set
-    # in the 2026-08-05 batch, so the leak-check example is EUR_USD now.
-    assert not is_shadow_demoted("london_breakout", "EUR_USD")
+    # in the 2026-08-05 batch and x EUR_USD in the 2026-12-06 batch 4, so
+    # the leak-check example is USD_JPY now.
+    assert not is_shadow_demoted("london_breakout", "USD_JPY")
     assert not is_shadow_demoted("vol_surge_detector", "USD_JPY")
     assert not is_shadow_demoted("three_bar_reversal", "EUR_USD")
 

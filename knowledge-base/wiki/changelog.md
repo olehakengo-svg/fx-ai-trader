@@ -1,5 +1,12 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-06 — fix(shadow): R2 shadow demote batch 4 — 12-05 保留の london_breakout×EUR_USD を次 cycle 規則 (a) で demote (33 → 34 セル) + 読み手修理の初回 readout 成立 (rule:R2)
+
+- **判定**: [[r2-shadow-demote-2026-12-05]] §3 の凍結規則 (12-04 20:18Z から 24h 以上後の alert で CRITICAL 維持 → 執行) に、修理後初の cron alert 12-06 05:50Z (33.5h 後、N 50 / EV −0.198 / WR 44.0% / Wilson_lo 31.2% / PF 0.91) を適用 → **(a) 執行**。§3.1 に軌跡表 + 開示 (週末で 4 alert が bit-identical = 時間持続のみ、規則どおり執行)。`_PAIR_PROMOTED` / `_ELITE_LIVE` / hold 経路なし = live 不変。
+- **変更**: `modules/shadow_demote_registry.py` `SHADOW_DEMOTED_CELLS` 33 → 34 + `tests/test_shadow_demote_registry.py` pin 更新 (執行 / USD_JPY 非漏れ / §4 非執行セル非 demote)。registry `r2-shadow-demote-batch3-deferred-london-eurusd` resolve (a)。
+- **読み手修理 (PR #403) の初回 readout**: 12-06 05:50Z cron alert の Apply 節 = `Registry cells: 33` / `Already registered CRITICAL cells: 3` / `Missing CRITICAL cells: 1` (london_breakout×EUR_USD) = 762 本ぶりに Missing ≠ CRITICAL 件数。registry `r2-alert-apply-demote-reader-postfix-readout` resolve (期日 12-07 の前倒し)。
+- **merge 窓**: 日曜 (市場 closed、open live 0)。詳細: [[2026-12-06-session]]
+
 ## 2026-12-06 — fix(tools): R2 alert「Apply Demote Suggestion」の registry 読み手が 7 ヶ月空振り (762/762 報告で Missing = CRITICAL 全件) → `sys.path` 修理 + fail-loud + subprocess 陽性対照 (rule:R3)
 
 - **発見**: PR #401 merge 後の alert (12-05 19:52Z) が demote 済み 3 セルを含む Missing 4 を print → GitHub Actions JSON `existing_cells: []` → `python3 tools/shadow_promote_r2_alert.py` 起動では `sys.path[0]` = `tools/` で `modules.shadow_demote_registry` が import 不能、`except Exception` が空集合に折り畳んでいた。初出 2026-05-08 (`--apply-demote` 導入 commit 0208ba854) 以来 **762/762** 報告で Missing = CRITICAL 件数。判定本体 (N / EV / WR / severity)・Discord 本文・engine 側 gate は無傷。詳細: [[r2-alert-apply-demote-reader-vacuous-2026-12-06]]
