@@ -1,5 +1,12 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-06 — fix(tools): R2 alert「Apply Demote Suggestion」の registry 読み手が 7 ヶ月空振り (762/762 報告で Missing = CRITICAL 全件) → `sys.path` 修理 + fail-loud + subprocess 陽性対照 (rule:R3)
+
+- **発見**: PR #401 merge 後の alert (12-05 19:52Z) が demote 済み 3 セルを含む Missing 4 を print → GitHub Actions JSON `existing_cells: []` → `python3 tools/shadow_promote_r2_alert.py` 起動では `sys.path[0]` = `tools/` で `modules.shadow_demote_registry` が import 不能、`except Exception` が空集合に折り畳んでいた。初出 2026-05-08 (`--apply-demote` 導入 commit 0208ba854) 以来 **762/762** 報告で Missing = CRITICAL 件数。判定本体 (N / EV / WR / severity)・Discord 本文・engine 側 gate は無傷。詳細: [[r2-alert-apply-demote-reader-vacuous-2026-12-06]]
+- **変更**: `tools/shadow_promote_r2_alert.py` — project root を `sys.path` へ / `build_apply_demote_suggestion(registry_loader=)` が `registry_readable` + `registry_import_error` + `registry_cell_count` + `already_registered_cells` を返す / markdown に `Registry cells` `Already registered CRITICAL cells` (不読込時は `⚠️ Registry unreadable`、Missing 行なし) / 不読込は CRITICAL 0 でも exit 1。`tests/test_shadow_promote_r2_alert.py` +4 (subprocess cwd=tools で registry ≥33 セル読込 = 修理前 FAIL 実測 / fail-loud JSON・md・exit / 登録済み CRITICAL が Missing に出ない)。
+- **KB 訂正**: [[r2-shadow-demote-2026-12-05]] §7 の実効読み手「Missing 5 → 1」は到達不能だった → 差し替え (registry `r2-alert-apply-demote-reader-postfix-readout`、期日 12-07: 修理後の最初の alert で `Registry cells: 33` ∧ demote 済み 3 セルが `Already registered`)。同族 scan: `tools/be_lock_ab_monitor.py` が同型 (手動 tool、未修理・記録)。lesson: [[lesson-script-entrypoint-import-silently-empty-2026-12-06]]
+- **merge 窓**: 日曜 (市場 closed、open live 0 / shadow 0)。`tools/` のみの変更 = engine 挙動不変。詳細: [[2026-12-06-session]]
+
 ## 2026-12-05 — fix(shadow): R2 shadow demote batch 3 — 持続 CRITICAL 4 セル (bb_squeeze×EUR_USD / dt_sr×EUR_JPY / dt_sr×GBP_JPY / wick×AUD_JPY) を per-cell registry へ、london_breakout×EUR_USD は符号 flip 型で保留 (rule:R2)
 
 - **判定**: [[r2-shadow-demote-2026-08-05]] §1 の凍結機械規則 (24h+ 持続 CRITICAL / N 到達型は EV 全 alert ≤ −1.0) を 11-18 00:31 → 12-05 06:01 の 37 alert 系列に適用。執行 4 セルは系列内で一度も EV 正を print していない (bb_squeeze×EUR_USD CRITICAL 19 連続 9.6 d / wick×AUD_JPY 17 連続 7.6 d / dt_sr×GBP_JPY N 35 EV −9.04 WR 20% / dt_sr×EUR_JPY 持続区間 62h + 94h)。london_breakout×EUR_USD は 11-26〜12-04 の 13 alert で EV 正 → 12-04 20:18 に CRITICAL 化 (~10h) = 保留、次 cycle は registry `r2-shadow-demote-batch3-deferred-london-eurusd` (12-06) が催促。決裁: [[r2-shadow-demote-2026-12-05]]

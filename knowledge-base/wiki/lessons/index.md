@@ -503,3 +503,11 @@ PreCompact hookがセッション中の以下のキーワードからlesson候�
 - 修正: import 時スレッド起動を廃し heartbeat 経路で起動 (§11 と同型) / HTTP health check で数分検知 / 検知器を read-timeout と接続失敗で分離 / 生成器は原因を書かない
 - 再発: [[e1-positioning-ingest-2026-07-14]] §11 (network thread、2026-07-16) と**同じ fork 問題の DB 側** = 「対称に処置せよ」の 3 例目
 - 教訓: **pre-fork サーバの master では import 時スレッドを一切起動しない (network も DB も)。HTTP 層の生死はプロセス・エンジンと別に測り、外部には失敗クラスだけを渡す**
+
+### `[[lesson-script-entrypoint-import-silently-empty-2026-12-06]]`
+**発見日**: 2026-12-06 | **修正**: `tools/shadow_promote_r2_alert.py` に project root の `sys.path` 挿入 + registry 不読込の fail-loud 化 + subprocess 陽性対照 (rule:R3)
+- 問題: 6h cron の R2 alert は `python3 tools/...` 起動で `sys.path[0]` = `tools/` のため `modules.shadow_demote_registry` を import できず、`except Exception` が registry を空集合に変換。「Missing CRITICAL cells」= CRITICAL 全件
+- 症状: 2026-05-08 → 12-05 の **762/762 報告**で Missing = CRITICAL 件数 (不一致 0)。PR #401 で demote した 3 セルが merge 後の alert でも Missing に並び、[[r2-shadow-demote-2026-12-05]] §7 の実効読み手「5 → 1」は到達不能だった。判定本体 (N / EV / severity) と Discord 本文は無傷
+- 修正: root を `sys.path` へ / `registry_readable` + エラー文字列を JSON・markdown に露出し `missing` は「不明」(空) / `Registry cells` `Already registered` を本文に / 不読込は exit 1 / subprocess pin (cwd=tools、root 除外) で修理前 FAIL を実測
+- 再発: 読み手空振り 4 形状目 (MEMORY `project_review_gate_vacuous_2026_09_11` の 3 形状 + 「import 失敗を空に折り畳む」)。[[lesson-validity-check-pins-proxy-2026-09-02]] と同じ「pin が通る理由を言えない」型
+- 教訓: **cron 起動の tool は起動されるとおり (subprocess・同じ cwd) に pin する / 外部資源の読込失敗を空に折り畳まず、読めた証拠 (件数) を出力本文に置く / 「次 alert で X → Y」と書く前に、その読み手が過去に一度でも変化した記録を探す**
