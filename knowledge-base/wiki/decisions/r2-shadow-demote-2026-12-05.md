@@ -34,6 +34,20 @@
 
 **次 cycle 規則 (凍結、08-05 §3 と同文)**: 2026-12-04 20:18 UTC から 24h 以上後の alert (= 12-05 20:18Z 以降) で当該セルが CRITICAL を維持していれば追加バッチで registry へ執行。EV が正へ復帰していれば保留解除。registry `r2-shadow-demote-batch3-deferred-london-eurusd` (deadline 12-06 → Tier A cron 12-07 00:20Z に TRIGGERED) が催促する。判定は alert 値のみ (本セルの outcome 行を直接読まない)。
 
+### 3.1 次 cycle 判定 (2026-12-06、autopilot、rule:R2) = **(a) CRITICAL 維持 → batch 4 執行**
+
+| alert (UTC) | 12-04 20:18 からの経過 | severity | N | EV | WR | Wilson_lo | PF |
+|---|---|---|---:|---:|---:|---:|---:|
+| 12-05 06:01 | 9.7h | CRITICAL | 50 | −0.198 | 44.0% | 31.2% | 0.91 |
+| 12-05 19:52 | 23.6h (24h 未達) | CRITICAL | 50 | −0.198 | 44.0% | 31.2% | 0.91 |
+| **12-06 05:50** (cron) | **33.5h** | **CRITICAL** | 50 | −0.198 | 44.0% | 31.2% | 0.91 |
+| 12-06 05:56 (workflow_dispatch、読み手修理の確認用) | 33.6h | CRITICAL | 50 | −0.198 | 44.0% | 31.2% | 0.91 |
+
+- 凍結規則 (上記、08-05 §3 と同文) の判定入力 = 12-04 20:18Z から 24h 以上後の alert = **12-06 05:50Z cron alert** (`raw/audits/shadow-promote-r2-alert-2026-12-06-0550.md`)。CRITICAL 維持 → **(a) 執行**。05:56Z の dispatch alert は同値 (判定には使わない、読み手修理 [[r2-alert-apply-demote-reader-vacuous-2026-12-06]] の確認用)。
+- **開示**: 4 alert の値は 22W / 28L まで bit-identical = 週末 (市場 closed) で新規決済 0。「24h 持続」は時間の経過であって新しい outcome による持続確認ではない。08-05 §3 の規則も新規トレードを要求していない (xs_momentum 2 セルの判定 08-06 も同様) ので規則どおり執行し、事後に規則を変えない。月曜以降に EV 正へ復帰しても再 shadow 化は R1 のみ (§5 と同じ)。
+- **非接触確認**: `_PAIR_PROMOTED` / `_ELITE_LIVE` に london_breakout なし (PR #401 Codex P2 の教訓どおり全文 grep)、`SQUEEZE_V2_LIVE_HOLD` 型の hold 経路なし (`strategies/scalp/__init__.py` `split_shadow_always` のみ) = live 送信ゼロ、primary 経路も gate で止まる。ECG #22 primary 非該当。判定は alert 集計値のみ (outcome 行の直接読み出しなし、P-10 遵守)。
+- 変更: `modules/shadow_demote_registry.py` 33 → **34 セル** + `tests/test_shadow_demote_registry.py` pin (執行 / 同戦略 USD_JPY 非漏れ / §4 非執行セルの非 demote)。registry `r2-shadow-demote-batch3-deferred-london-eurusd` resolve (a)。執行記録: [[2026-12-06-session]]。
+
 ## 4. 系列内で CRITICAL を経たが現在 CRITICAL でないセル (記録のみ、非執行)
 
 | セル | 軌跡 | 扱い |

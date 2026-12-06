@@ -145,6 +145,18 @@ SHADOW_DEMOTED_CELLS = frozenset({
     ("dt_sr_channel_reversal", "EUR_JPY"),
     ("dt_sr_channel_reversal", "GBP_JPY"),
     ("wick_imbalance_reversion", "AUD_JPY"),
+    # 2026-12-06 (rule:R2): batch 4 = the cell deferred on 12-05 under the
+    # 08-05 §3 sign-flip rule. Frozen next-cycle rule: demote if still
+    # CRITICAL in an alert >=24h after 12-04 20:18 UTC. First post-cutoff
+    # cron alert 2026-12-06 05:50 UTC (33.5h later): CRITICAL, N=50 EV -0.198
+    # WR 44.0% Wilson_lo 31.2% PF 0.91 — identical to 12-04 20:18 / 12-05
+    # 06:01 / 12-05 19:52 (weekend, no new closes; the persistence is in
+    # time, not in new outcomes — disclosed, rule applied as frozen).
+    # Not in _PAIR_PROMOTED / _ELITE_LIVE; no live-hold path (scalp
+    # split_shadow_always only). Registry entry
+    # r2-shadow-demote-batch3-deferred-london-eurusd resolved (a).
+    # Ref: wiki/decisions/r2-shadow-demote-2026-12-05.md §3 (12-06 追記)
+    ("london_breakout", "EUR_USD"),
     ("bb_rsi_reversion", "EUR_USD"),
     ("bb_rsi_reversion", "GBP_USD"),
     ("bb_rsi_reversion", "USD_JPY"),

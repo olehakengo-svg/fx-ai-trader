@@ -36,3 +36,8 @@ sum=-88.6p (BUY -49.1p / SELL -39.5p — 両方向負)。R2 alert 13:55Z の WAR
 ## 2026-12-05 R2 shadow demote batch 3 — EUR_USD セルは保留 (符号 flip 型、rule:R2)
 - R2 alert 系列: CRITICAL 11-18 → 11-26 01:33 (EV −0.83 → −0.015 へ縮小) → **OK 13 alert** 11-26 16:23 → 12-04 07:31 (EV +0.010 / +0.434 / +0.068、N 30-47) → CRITICAL 12-04 20:18 / 12-05 06:01 (N 50 / EV −0.198 / WR 44.0% > BEV 39.7% / PF 0.91、間隔 ~10h)。[[r2-shadow-demote-2026-08-05]] §3 の保留型 = 執行せず。
 - 次 cycle 規則 (凍結): 12-05 20:18Z 以降の alert で CRITICAL 維持なら batch 4 で demote、EV 正復帰なら解除。registry `r2-shadow-demote-batch3-deferred-london-eurusd` (deadline 12-06) が催促。詳細: [[r2-shadow-demote-2026-12-05]] §3。
+
+## 2026-12-06 R2 shadow demote batch 4 — EUR_USD セル執行 (次 cycle 規則 (a)、rule:R2)
+- 12-05 保留の凍結規則「12-04 20:18Z から 24h 以上後の alert で CRITICAL 維持 → 執行」に、12-06 05:50Z cron alert (33.5h 後) が該当: CRITICAL、N 50 (22W / 28L) / EV −0.198 / WR 44.0% / Wilson 31.2%–57.7% / PF 0.91 — 12-04 20:18 以降 4 alert bit-identical (週末、新規決済 0 = 時間持続のみ、開示のうえ規則どおり執行)。
+- `modules/shadow_demote_registry.py` に `("london_breakout", "EUR_USD")` 追加 (33 → 34)。本戦略の demote 済みセル = USD_CHF (07-02) / GBP_USD (08-05) / EUR_USD (12-06)。USD_JPY (OK、N 5) は emission 継続 = 戦略停止ではない。live 経路なし。再 shadow 化 / live 化は R1 のみ。詳細: [[r2-shadow-demote-2026-12-05]] §3.1 / [[2026-12-06-session]]
+
