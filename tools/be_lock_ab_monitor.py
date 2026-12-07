@@ -32,12 +32,51 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import zlib
 from collections import defaultdict
-from typing import Iterable
+from typing import Callable, Iterable
 
 import requests  # noqa: E402
+
+# When launched as `python3 tools/be_lock_ab_monitor.py`, sys.path[0] is
+# tools/, not the project root, so `modules.*` is not importable. Same defect
+# family as tools/shadow_promote_r2_alert.py (2026-12-06, rule:R3):
+# wiki/lessons/lesson-script-entrypoint-import-silently-empty-2026-12-06.md
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
+MFE_BE_LOCK_FALLBACK_TRIGGER_PIPS = 2.0
+
+
+def load_be_lock_trigger_table() -> dict:
+    """Import the production BE-lock trigger table.
+
+    Returns ``{"readable": bool, "error": str | None, "trigger_for": fn | None,
+    "default_trigger_pips": float}``. Never raises: the caller decides how
+    loud to be, but the failure is always *visible* (never folded into a
+    silent default — that is the defect this guards against).
+    """
+    try:
+        from modules.demo_trader import (  # noqa: WPS433
+            MFE_BE_LOCK_DEFAULT_TRIGGER_PIPS,
+            _mfe_be_lock_trigger_for,
+        )
+    except Exception as exc:  # noqa: BLE001 — reported, not swallowed
+        return {
+            "readable": False,
+            "error": f"{type(exc).__name__}: {exc}",
+            "trigger_for": None,
+            "default_trigger_pips": MFE_BE_LOCK_FALLBACK_TRIGGER_PIPS,
+        }
+    return {
+        "readable": True,
+        "error": None,
+        "trigger_for": _mfe_be_lock_trigger_for,
+        "default_trigger_pips": float(MFE_BE_LOCK_DEFAULT_TRIGGER_PIPS),
+    }
 
 
 def be_lock_group(trade_id: str, ab_fraction: float) -> str:
@@ -120,17 +159,27 @@ def _filter(trades: Iterable[dict], since: str | None) -> list[dict]:
     return out
 
 
-def report(trades: list[dict], ab_fraction: float) -> int:
+def report(
+    trades: list[dict],
+    ab_fraction: float,
+    trigger_loader: Callable[[], dict] | None = None,
+) -> int:
     groups: dict[str, list[float]] = {"A": [], "B": []}
     by_cell: dict[tuple, dict[str, list[float]]] = defaultdict(lambda: {"A": [], "B": []})
     be_lock_eligible_count = 0
 
-    # Import here so the script also runs against a stale checkout
-    try:
-        from modules.demo_trader import _mfe_be_lock_trigger_for, MFE_BE_LOCK_DEFAULT_TRIGGER_PIPS
-    except Exception:
-        _mfe_be_lock_trigger_for = None
-        MFE_BE_LOCK_DEFAULT_TRIGGER_PIPS = 2.0  # noqa: N806
+    # The trigger table lives in production code. If it cannot be imported
+    # the per-strategy eligibility count is unknown — say so (stdout + stderr
+    # + exit 1), do not print a number derived from a silent fallback.
+    trig_tbl = (trigger_loader or load_be_lock_trigger_table)()
+    _mfe_be_lock_trigger_for = trig_tbl["trigger_for"]
+    MFE_BE_LOCK_DEFAULT_TRIGGER_PIPS = trig_tbl["default_trigger_pips"]  # noqa: N806
+    if not trig_tbl["readable"]:
+        print(
+            f"[be_lock] WARNING: BE-lock trigger table unreadable "
+            f"({trig_tbl['error']}); eligibility count unavailable",
+            file=sys.stderr,
+        )
 
     for t in trades:
         g = be_lock_group(t["trade_id"], ab_fraction)
@@ -170,6 +219,13 @@ def report(trades: list[dict], ab_fraction: float) -> int:
     else:
         verdict = "INCONCLUSIVE (N too low or p >= 0.05)"
     print(f"Verdict: {verdict}")
+    if trig_tbl["readable"]:
+        print(f"BE-lock trigger table: readable (default trigger "
+              f"{MFE_BE_LOCK_DEFAULT_TRIGGER_PIPS:.1f}p); "
+              f"B trades in BE-lock-eligible strategies: {be_lock_eligible_count}")
+    else:
+        print(f"⚠️ BE-lock trigger table: UNREADABLE ({trig_tbl['error']}); "
+              f"B trades in BE-lock-eligible strategies: n/a")
 
     # Per-cell top movers
     print()
@@ -189,6 +245,8 @@ def report(trades: list[dict], ab_fraction: float) -> int:
         print(f"  {et[:32]:<32} {inst:<9} {dirn:<5} "
               f"{sa['n']:>4} {sb['n']:>4} {sa['mean']:>7.2f} {sb['mean']:>7.2f} {d:>+7.2f}")
 
+    if not trig_tbl["readable"]:
+        return 1
     return 0 if a_stats["n"] > 0 and b_stats["n"] > 0 else 1
 
 

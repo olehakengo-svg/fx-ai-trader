@@ -191,13 +191,30 @@ def test_reclaim_prefers_readable_backup_over_newer_truncated_one(tmp_path):
 
 
 def test_reclaim_reports_measured_delta(tmp_path):
+    # Pin the *property* (the removed backup's bytes are reported and the
+    # file is gone), not the time-varying proxy `after.free_bytes >=
+    # before.free_bytes`: the filesystem is shared with other processes, so
+    # a concurrent 8 KiB write (2026-12-06 pre-commit: the session-end
+    # auto-saver) makes the proxy fail with no defect in reclaim.
+    # wiki/lessons/lesson-validity-check-pins-proxy-2026-09-02.md
     db = tmp_path / "demo_trades.db"
     _make_db(str(db), rows=10)
-    _make_db(str(tmp_path / "demo_trades_backup_20260819.db"), rows=200)
+    backup = tmp_path / "demo_trades_backup_20260819.db"
+    _make_db(str(backup), rows=200)
+    backup_size = backup.stat().st_size
+    assert backup_size > 0
+
     report = disk_guard.emergency_reclaim(str(db), keep_backups=0, force=True)
-    assert report["removed_backups"], "stale backup should be removed"
-    assert "freed_bytes" in report
-    assert report["after"]["free_bytes"] >= report["before"]["free_bytes"]
+
+    assert [r["name"] for r in report["removed_backups"]] == [backup.name]
+    assert report["removed_backups"][0]["size_bytes"] == backup_size
+    assert not backup.exists(), "stale backup should be removed"
+    assert db.exists(), "the live DB is never a reclaim candidate"
+    # freed_bytes is the measured before/after delta (an int, sign free):
+    # both snapshots must exist so the delta is a real measurement.
+    assert isinstance(report["freed_bytes"], int)
+    assert isinstance(report["before"]["free_bytes"], int)
+    assert isinstance(report["after"]["free_bytes"], int)
 
 
 # ── C1 retention ─────────────────────────────────────────────────────

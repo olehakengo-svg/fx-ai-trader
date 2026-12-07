@@ -39,7 +39,7 @@
 | tool | 起動元 | 失敗時の挙動 | 処置 |
 |---|---|---|---|
 | `tools/shadow_promote_r2_alert.py` | cron (6h) | 黙って空集合 | **本 PR で修理** |
-| `tools/be_lock_ab_monitor.py` | 手動 | `except Exception: None` (同型の黙殺、docstring の起動例 `python3 tools/...` で再現するはず) | 未修理 (手動 research tool、cron 外)。次に触る時に同じ 2 行を入れる |
+| `tools/be_lock_ab_monitor.py` | 手動 | `except Exception: None` (同型の黙殺、docstring の起動例 `python3 tools/...` で再現するはず) | ✅ **2026-12-07 修理** (autopilot、rule:R3): `_PROJECT_ROOT` を `sys.path` へ / `load_be_lock_trigger_table()` が `readable` / `error` を返す / 黙殺されていた `be_lock_eligible_count` (計算のみで未印字 = 誰も fold に気付けない構造) を `BE-lock trigger table: readable … / ⚠️ UNREADABLE` 行で印字 / 不読込は stderr WARNING + exit 1。pin: `tests/test_be_lock_ab_monitor.py` (tools/ cwd 陽性対照 / 修理を取り消した counterfactual = `ModuleNotFoundError` / fail-loud)。修理前の docstring 起動では `modules.demo_trader` が import 不能だった (counterfactual で実測) |
 | `tools/ff_calendar_import.py` | 手動 | ImportError が素通り (loud) | 不要 |
 | `tools/phase3_bt.py` | 手動 | `{"passed": False, "error": ...}` (loud) | 不要 |
 
