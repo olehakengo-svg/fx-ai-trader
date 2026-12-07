@@ -6813,6 +6813,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - **DT系（daytrade_eur/gbp系）**: TRENDING_DOWN環境でシグナルは発生（dedupが証拠）するが、実約定に至らない。EUR・GBP系のトレンド追従は理論上合致。
 - **Scalp系**: GBP_JPY ATR%ile=68%は理論上スキャルプに適した環境だが、R2降格セルが全面遮断しているため恩恵ゼロ。
 
+### 2026-12-07 (Post-Tokyo Report)
+| PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- **`r2_shadow_demoted_cell`** が Scalp 系・daytrade_JPY 系を横断して支配的（合計 ~880件）。R2シャドウ降格セルがエントリーを広範に封鎖しており、これが今セッションの実質的な"取引不能状態"の一次因。
+- **`order_bar_dedup`** は daytrade 系で158件と高水準。シグナル自体は発生しているが重複排除で潰れている。
+- **`rnb_usdjpy:no_signal`** 499件はモデル自体がシグナルを出していない（レジーム不適合の可能性）。
+- 本セッションN=0 であり、判断に足る統計的根拠が存在しない。
+- `r2_shadow_demoted_cell` によるブロックはシステムの意図的リスク管理機構であり、これを解除する判断材料（EV回復の証拠）がない。
+- DD防御が **10% / Lot Mult 0.2x / Defensive ON** で発動中。この状態でパラメータ操作を行うことはリスク拡大につながる。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
