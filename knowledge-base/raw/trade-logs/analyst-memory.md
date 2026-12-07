@@ -6823,6 +6823,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - `r2_shadow_demoted_cell` によるブロックはシステムの意図的リスク管理機構であり、これを解除する判断材料（EV回復の証拠）がない。
 - DD防御が **10% / Lot Mult 0.2x / Defensive ON** で発動中。この状態でパラメータ操作を行うことはリスク拡大につながる。
 
+### 2026-12-07 (Post-London Report)
+| PnL | **±0 pip / ±¥0** |
+| 勝率 (WR) | **N/A** |
+| PnL | ±0 | ±0 |
+| WR | N/A | N/A |
+### 推奨戦略配分
+| Scalp系（scalp/scalp_5m/scalp_eur/scalp_5m_gbp/scalp_5m_eur） | 全ペア | **NO ACTION推奨** — R2シャドウ降格が継続中。セルの昇格待ち |
+| Daytrade JPY系（daytrade_eurjpy/daytrade_gbpjpy） | EUR_JPY・GBP_JPY | RANGING → シグナル品質低。**NO ACTION推奨** |
+| rnb_usdjpy | USD_JPY | ATR40%・RANGING → `no_signal` 継続確実。**NO ACTION推奨** |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
