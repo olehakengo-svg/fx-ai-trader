@@ -6853,6 +6853,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - DD防御中（0.2x lot、defensive ON）— ¥35,922 DD / EQ Peak比10.0%。現状の防御水準は適切。
 - 全ブロックは既存ロジック（shadow demote / dedup / flash crash guard）の正常作動であり、戦略パラメータに帰因する問題は観測されていない。
 
+### 2026-12-08 (Pre-Tokyo Briefing)
+前日（2026-12-07）はトレードゼロ。PnL = ¥0、約定件数 = 0、WR = N/A。
+| Strategy | Pair | N | WR% | EV | PnL | 判定 |
+- 27モードが稼働中にもかかわらず前日約定ゼロ。Block Countsを見ると **rnb_usdjpy:no_signal（637件）** が最大、続いて **scalp系 r2_shadow_demoted_cell（合計1,252件）** が支配的。
+- Scalp系の全主要モード（scalp / scalp_eur / scalp_5m / scalp_5m_eur / scalp_5m_gbp）が `r2_shadow_demoted_cell` によって大量ブロックされており、**R2 CRITICAL状態のシャドウセルが実トレードの流入路を閉塞している**。
+- daytrade_eur（264件）・daytrade_gbpusd（112件）・daytrade（94件）の `order_bar_dedup` は重複発注防止が正常動作している証拠であり問題ではないが、シグナルが出ているにも関わらず dedup でカットされている頻度の高さは注目に値する。
+- 全50件がDemo-only SKIP。OANDA Blockの主因は `shadow_tracking（13件）`・`shadow_tracking(promo_block:pair_demoted)（3件）`・`agg_kelly=-0.223<0（2件）`。
+- `agg_kelly` が継続してマイナス（−0.223）であり、Kelly基準がライブ転送を遮断している。これは前回観測から不変。
+- `r2_shadow_demoted_cell` の発生規模（1,252件）は **R2降格シャドウセルが大量に残存**していることを示す。これらのセルが解消されるまでscalp系の実トレード頻度は構造的に低位のまま。**今日も約定ゼロまたは極低頻度を前提として監視を継続**。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
