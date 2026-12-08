@@ -49,6 +49,7 @@ block_counts 以外の issue 種: 直近4時間トレード0件 34 / STATUS API 
 
 - `scripts/trade_monitor.py`: `analyze_block_counts(status, block_payload)` (issues / structural / source / notes) + `format_block_summary` (stdout 1 行) + `check_block_counts` wrapper。`main` は `BLOCK_COUNTS_URL` を fetch して渡す。
 - `tests/test_trade_monitor_block_counts.py` 9 本: (1) 旧規則が 12-08 実 snapshot の 17 key を鳴らしたことの記録、(2) 陽性対照 = 同 snapshot で issues 0 ∧ structural 17 を本文に残す、(3) counterfactual = 宣言を空にすると同 snapshot が鳴る (宣言が load-bearing)、(4) 非設計 gate 6000/6596 (91%) は鳴り比率を印字、(5) 旧規則なら鳴った 300 (4.5%) は鳴らない、(6) `unknown_type:ihs_neckbreak` 24/2725 は異常でない、(7) 入力の優先順位 (endpoint > status) と fallback の明記、(8) `tick_counts` 不在は閾値を発明せず notes に書く、(9) wrapper が summary を print。
+- PR #408 Codex P2 (4835307646) 反映: 計数器は `unknown_type:<entry_type>` / `spread_gate(4.2>3.0)` のように suffix 付きで key を分けるため、key 単位の比率では同一 reason の block が薄まる (500+500 / 1000 ticks が 50%+50%) → **(mode, reason) で集約してから比率判定**し、alert 本文に構成 key を列挙。pin 10 本目 (`test_same_reason_split_across_suffixed_keys_is_aggregated`)。
 - 本 run の live 陽性対照: 本番 status + block-counts (02:35Z) → `stuck=0 structural(>200, not alerted)=17`、旧規則なら 17 key で alert。
 
 ## 5. 読み手 (実効確認) と残課題

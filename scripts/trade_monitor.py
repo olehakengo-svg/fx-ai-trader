@@ -352,6 +352,11 @@ def analyze_block_counts(status: dict, block_payload: dict | None = None) -> dic
         tick_counts = {}
         notes.append("tick_counts 不在 → stuck 比率を計算せず (判定スキップ)")
 
+    # (mode, reason) で集約してから比率を取る (PR #408 Codex P2): 計数器は
+    # `unknown_type:<entry_type>` / `blocked_type:<entry_type>` / `spread_gate(4.2>3.0)`
+    # のように suffix 付きで key を分けるため、key 単位の比率では同一 reason の
+    # block が薄まって閾値を下回る (500+500 / 1000 ticks が 50%+50% に見える)。
+    grouped: dict[tuple[str, str], dict] = {}
     for key, value in counts.items():
         if not isinstance(value, (int, float)):
             continue
@@ -360,15 +365,22 @@ def analyze_block_counts(status: dict, block_payload: dict | None = None) -> dic
             if value > BLOCK_ANOMALY_THRESHOLD:
                 structural[str(key)] = int(value)
             continue
+        g = grouped.setdefault((mode, reason), {"count": 0, "keys": []})
+        g["count"] += int(value)
+        g["keys"].append((str(key), int(value)))
+    for (mode, reason), g in grouped.items():
         ticks = tick_counts.get(mode)
         if not isinstance(ticks, (int, float)) or ticks < BLOCK_MIN_TICKS:
             continue
-        ratio = float(value) / float(ticks)
+        ratio = float(g["count"]) / float(ticks)
         if ratio >= BLOCK_STUCK_RATIO:
+            keys = ", ".join(
+                f"`{k}`={v}" for k, v in sorted(g["keys"], key=lambda kv: -kv[1])[:5]
+            )
             issues.append(
-                f"⚠️ **block_counts: gate stuck 疑い** — `{key}` = {int(value)} "
-                f"({ratio:.0%} of {mode} ticks {int(ticks)}、再起動以来; "
-                f"設計 gate 以外の reason が tick のほぼ全てを block)"
+                f"⚠️ **block_counts: gate stuck 疑い** — {mode}:{reason} = {g['count']} "
+                f"({ratio:.0%} of {mode} ticks {int(ticks)}、再起動以来、key {len(g['keys'])}: "
+                f"{keys}; 設計 gate 以外の reason が tick のほぼ全てを block)"
             )
     issues.sort()
     return {"issues": issues, "structural": structural, "source": source,

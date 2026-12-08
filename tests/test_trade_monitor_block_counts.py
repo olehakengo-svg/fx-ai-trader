@@ -104,9 +104,27 @@ def test_non_structural_stuck_gate_alerts_with_ratio():
     res = tm.analyze_block_counts(_status(), _payload(counts))
     assert len(res["issues"]) == 1
     msg = res["issues"][0]
-    assert "scalp:spread_gate(4.2>3.0)" in msg and "6000" in msg
+    assert "scalp:spread_gate = 6000" in msg and "`scalp:spread_gate(4.2>3.0)`=6000" in msg
     assert "91%" in msg and "6596" in msg
     assert "gate stuck" in msg
+
+
+def test_same_reason_split_across_suffixed_keys_is_aggregated():
+    # PR #408 Codex P2: `_record_entry_block` keeps suffixes (`unknown_type:<type>`),
+    # so one stuck reason can be spread over several keys. 500 + 500 of 1000
+    # ticks must read as 100% of the reason, not 50% + 50%.
+    counts = dict(SNAPSHOT_COUNTS)
+    counts["daytrade_1h:unknown_type:foo"] = 500
+    counts["daytrade_1h:unknown_type:bar"] = 500
+    ticks = dict(SNAPSHOT_TICKS, daytrade_1h=1000)
+    res = tm.analyze_block_counts(_status(ticks=ticks), _payload(counts))
+    assert len(res["issues"]) == 1
+    msg = res["issues"][0]
+    assert "daytrade_1h:unknown_type = 1000" in msg and "100%" in msg
+    assert "key 2" in msg and "`daytrade_1h:unknown_type:foo`=500" in msg
+    # each key alone (50%) would not have alerted
+    single = dict(SNAPSHOT_COUNTS, **{"daytrade_1h:unknown_type:foo": 500})
+    assert tm.analyze_block_counts(_status(ticks=ticks), _payload(single))["issues"] == []
 
 
 def test_legacy_threshold_alone_no_longer_alerts():
