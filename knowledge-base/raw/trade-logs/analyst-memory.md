@@ -6833,6 +6833,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 | Daytrade JPY系（daytrade_eurjpy/daytrade_gbpjpy） | EUR_JPY・GBP_JPY | RANGING → シグナル品質低。**NO ACTION推奨** |
 | rnb_usdjpy | USD_JPY | ATR40%・RANGING → `no_signal` 継続確実。**NO ACTION推奨** |
 
+### 2026-12-08 (Post-Tokyo Report)
+| PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- Fidelity Cutoff後の有効トレード蓄積が進行中であり、現セッションのゼロ約定はBlock機構が正常機能している証拠
+- DD防御 **0.2x (defensive mode ON)** が継続中 → lot制限が実効的に効いている局面でパラメータ変更を加えることは制御変数の汚染
+- `r2_shadow_demoted_cell` ブロックは設計通りの品質フィルター機能であり、解除判断にはN≥30のシャドウ実績が先決
+| GBP_USD | TRENDING_DOWN | 59% | EUR_USDと相関高。同方向リスク集中に注意 |
+### 推奨戦略配分
+**NO ACTION推奨** — ただし監視強化を推奨
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
