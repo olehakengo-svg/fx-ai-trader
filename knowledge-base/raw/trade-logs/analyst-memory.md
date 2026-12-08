@@ -6863,6 +6863,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - `agg_kelly` が継続してマイナス（−0.223）であり、Kelly基準がライブ転送を遮断している。これは前回観測から不変。
 - `r2_shadow_demoted_cell` の発生規模（1,252件）は **R2降格シャドウセルが大量に残存**していることを示す。これらのセルが解消されるまでscalp系の実トレード頻度は構造的に低位のまま。**今日も約定ゼロまたは極低頻度を前提として監視を継続**。
 
+### 2026-12-08 (Post-London Report)
+| PnL | **¥0 / 0.0 pips** |
+| 勝率 (WR) | **N/A** |
+- **R2降格セルが scalp 系を全面封鎖**しており、ロンドン時間帯の高ボラティリティ局面でも発火できていない。
+- **`agg_kelly` が −0.223 で固着**しており、live-eligible シグナルが出ても OANDA bridge で全件ブロック。
+- `rnb_usdjpy` はシグナル自体が不発（no_signal 1,516件）。
+| PnL | ¥0 | ¥0 |
+| WR | N/A | N/A |
+- EUR_USD / GBP_USD: **TRENDING_DOWN**（SMAスロープ −0.00818）→ daytrade_eur / daytrade_gbpusd でシグナルは発生しているが `order_bar_dedup` が645件・367件でブロック
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
