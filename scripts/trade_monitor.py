@@ -42,9 +42,15 @@ NO_TRADE_WARN_HOURS = 4
 # commit されていた。詳細: knowledge-base/wiki/decisions/
 # trade-monitor-block-counts-vacuous-2026-12-08.md
 #
-# 新定義 (estimand を宣言する): 「設計 gate 以外の reason が、ある mode の
-# tick のほぼ全て (≥ BLOCK_STUCK_RATIO) を再起動以来 block し続けている」
-# = gate が stuck している疑い。分母は status.tick_counts[mode]。
+# 新定義 (estimand を宣言する): 「設計 gate 以外の reason の block events が、
+# ある mode の完了 tick 数の ≥ BLOCK_STUCK_RATIO 倍 (events/tick) に再起動以来
+# 達している」= gate が stuck している疑い。分母は status.tick_counts[mode]。
+# ⚠️ 分子は block **events** で distinct tick ではない (PR #408 Codex P2 2 巡目):
+# 1 tick が primary + live_promote_emit を順に評価すると同 reason が複数回
+# 加算され得るため、events/tick は「block された tick の割合」の**上限値**。
+# distinct-tick 計数は engine 側 (_record_entry_block) の計装が要る = 本 tool
+# の外。上限値である旨を alert 本文に明記し、読み手 (registry
+# trade-monitor-block-counts-postfix-readout) で誤発火率を観測する。
 BLOCK_STUCK_RATIO = 0.8
 BLOCK_MIN_TICKS = 100
 # 旧閾値は fallback (tick_counts 不在) でも使わない — 互換のため名前だけ残す。
@@ -320,8 +326,8 @@ def analyze_block_counts(status: dict, block_payload: dict | None = None) -> dic
       notes      — 読み手が折り畳んだ事実 (tick_counts 不在 等) list[str]
 
     旧実装 (絶対値 > 200) は per-tick 累積計数器に対して恒真だった。
-    新実装は「設計 gate 以外の reason が mode の tick の ≥ BLOCK_STUCK_RATIO を
-    block」だけを異常とし、設計 gate は structural に分けて本文に件数を残す
+    新実装は「設計 gate 以外の reason の block events が mode の tick 数の
+    ≥ BLOCK_STUCK_RATIO 倍 (events/tick、distinct tick 割合の上限値)」だけを異常とし、設計 gate は structural に分けて本文に件数を残す
     (黙って捨てない)。分母 tick_counts が無ければ判定せず notes に書く。
     """
     issues: list[str] = []
@@ -379,8 +385,10 @@ def analyze_block_counts(status: dict, block_payload: dict | None = None) -> dic
             )
             issues.append(
                 f"⚠️ **block_counts: gate stuck 疑い** — {mode}:{reason} = {g['count']} "
-                f"({ratio:.0%} of {mode} ticks {int(ticks)}、再起動以来、key {len(g['keys'])}: "
-                f"{keys}; 設計 gate 以外の reason が tick のほぼ全てを block)"
+                f"block events / {int(ticks)} ticks = {ratio:.2f} events/tick "
+                f"(再起動以来、key {len(g['keys'])}: {keys}; 設計 gate 以外の reason。"
+                f"⚠️ events/tick は block された tick 割合の上限値 — 1 tick で複数 signal を"
+                f"評価すると同 reason が複数回加算される)"
             )
     issues.sort()
     return {"issues": issues, "structural": structural, "source": source,

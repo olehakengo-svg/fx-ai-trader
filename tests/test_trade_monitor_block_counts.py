@@ -105,8 +105,10 @@ def test_non_structural_stuck_gate_alerts_with_ratio():
     assert len(res["issues"]) == 1
     msg = res["issues"][0]
     assert "scalp:spread_gate = 6000" in msg and "`scalp:spread_gate(4.2>3.0)`=6000" in msg
-    assert "91%" in msg and "6596" in msg
+    assert "0.91 events/tick" in msg and "6596" in msg
     assert "gate stuck" in msg
+    # the numerator is block events, not distinct ticks: say so in the alert
+    assert "上限値" in msg
 
 
 def test_same_reason_split_across_suffixed_keys_is_aggregated():
@@ -120,11 +122,26 @@ def test_same_reason_split_across_suffixed_keys_is_aggregated():
     res = tm.analyze_block_counts(_status(ticks=ticks), _payload(counts))
     assert len(res["issues"]) == 1
     msg = res["issues"][0]
-    assert "daytrade_1h:unknown_type = 1000" in msg and "100%" in msg
+    assert "daytrade_1h:unknown_type = 1000" in msg and "1.00 events/tick" in msg
     assert "key 2" in msg and "`daytrade_1h:unknown_type:foo`=500" in msg
     # each key alone (50%) would not have alerted
     single = dict(SNAPSHOT_COUNTS, **{"daytrade_1h:unknown_type:foo": 500})
     assert tm.analyze_block_counts(_status(ticks=ticks), _payload(single))["issues"] == []
+
+
+def test_events_per_tick_is_labelled_as_upper_bound():
+    # PR #408 Codex P2 (2nd round): one tick can evaluate the primary signal
+    # and each live_promote_emit item, so a reason can be counted several
+    # times per tick while tick_counts increments once. The detector cannot
+    # see distinct ticks (no such field in status), so it must not claim a
+    # "share of ticks": it reports events/tick and labels it an upper bound.
+    counts = dict(SNAPSHOT_COUNTS)
+    counts["scalp:drawdown"] = 5300  # e.g. 2 blocks on 40% of 6596 ticks → 0.80 events/tick
+    res = tm.analyze_block_counts(_status(), _payload(counts))
+    assert len(res["issues"]) == 1
+    msg = res["issues"][0]
+    assert "events/tick" in msg and "%" not in msg.split("events/tick")[0].split("=")[-1]
+    assert "上限値" in msg and "複数回加算" in msg
 
 
 def test_legacy_threshold_alone_no_longer_alerts():

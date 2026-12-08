@@ -6,7 +6,7 @@
 - `block_counts` は **再起動以来の per-tick 累積計数器** (`app.py` `/api/demo/block-counts` docstring: ~30s poll、最大 ~52x per-bar inflation、deploy でリセット)。設計どおり毎 tick 再評価される gate (R2 demote registry / 同一 bar dedup / rnb の WAIT tick 計数 …) は数時間で必ず 200 を超える → **検出器は稼働時間の関数で、異常の関数ではない**。
 - 一次証拠 (`raw/trade-logs/2026-*-monitor.md` 173 ファイル、本 run で集計): alert **693 本中 453 本 (65%)** が `block_counts異常` のみ。**11〜12 月は 65 本中 61 本 (94%)**。alert 行 569 本に現れた reason の tally = `r2_shadow_demoted_cell` 637 / `direction_filter` 333 / `hedge_block` 328 / `no_signal` 219 / `order_bar_dedup` 208 / `max_open` 55 / `score_gate` 21 / その他 15 — **全て設計 gate**。実際の異常を 1 件も拾っていない。
 - 二次被害: alert ごとに `diagnose_with_llm` が Claude API を呼び、「R2モデルの予測値とリアル結果の乖離」「`ihs_neckbreak` のデプロイ不整合」(12-07 17:41Z / 04:51Z) のような**存在しない原因を捏造**し、その本文が `raw/trade-logs/*-monitor.md` として main に commit され続けた (KB 汚染 + API 費 + Discord 通知の S/N 0)。
-- 修理 (本 PR、tools/scripts のみ、live 経路不変): estimand を「**設計 gate 以外の reason が mode の tick の ≥ 80% を再起動以来 block し続けている (= gate stuck 疑い)**」に再定義、分母 = `status.tick_counts[mode]`、設計 gate は `STRUCTURAL_BLOCK_REASONS` に宣言して **本文 (stdout) に件数を残す** (黙って捨てない)、入力は status の top-30 切り詰めでなく `/api/demo/block-counts` の全 key (不読込時は status に fallback し notes に明記)。
+- 修理 (本 PR、tools/scripts のみ、live 経路不変): estimand を「**設計 gate 以外の reason の block events が mode の完了 tick 数の ≥ 0.8 倍 (events/tick、distinct-tick 割合の上限値) に再起動以来達している (= gate stuck 疑い)**」に再定義、分母 = `status.tick_counts[mode]`、設計 gate は `STRUCTURAL_BLOCK_REASONS` に宣言して **本文 (stdout) に件数を残す** (黙って捨てない)、入力は status の top-30 切り詰めでなく `/api/demo/block-counts` の全 key (不読込時は status に fallback し notes に明記)。
 
 ## 1. 検出器の構造 (なぜ恒真か)
 
@@ -50,6 +50,7 @@ block_counts 以外の issue 種: 直近4時間トレード0件 34 / STATUS API 
 - `scripts/trade_monitor.py`: `analyze_block_counts(status, block_payload)` (issues / structural / source / notes) + `format_block_summary` (stdout 1 行) + `check_block_counts` wrapper。`main` は `BLOCK_COUNTS_URL` を fetch して渡す。
 - `tests/test_trade_monitor_block_counts.py` 9 本: (1) 旧規則が 12-08 実 snapshot の 17 key を鳴らしたことの記録、(2) 陽性対照 = 同 snapshot で issues 0 ∧ structural 17 を本文に残す、(3) counterfactual = 宣言を空にすると同 snapshot が鳴る (宣言が load-bearing)、(4) 非設計 gate 6000/6596 (91%) は鳴り比率を印字、(5) 旧規則なら鳴った 300 (4.5%) は鳴らない、(6) `unknown_type:ihs_neckbreak` 24/2725 は異常でない、(7) 入力の優先順位 (endpoint > status) と fallback の明記、(8) `tick_counts` 不在は閾値を発明せず notes に書く、(9) wrapper が summary を print。
 - PR #408 Codex P2 (4835307646) 反映: 計数器は `unknown_type:<entry_type>` / `spread_gate(4.2>3.0)` のように suffix 付きで key を分けるため、key 単位の比率では同一 reason の block が薄まる (500+500 / 1000 ticks が 50%+50%) → **(mode, reason) で集約してから比率判定**し、alert 本文に構成 key を列挙。pin 10 本目 (`test_same_reason_split_across_suffixed_keys_is_aggregated`)。
+- PR #408 Codex P2 2 巡目 (4835379664) 反映: 分子は block **events** で distinct tick ではない — `DemoTrader._tick` は primary + `live_promote_emit_signals` の各項目で `_tick_entry` を呼び同 reason を複数回加算し得る一方 `_record_tick` は 1 回。status に評価回数の分母が無く、distinct-tick 計数は engine 側 (`_record_entry_block`) の計装 = live 経路なので本 PR の外。対応 = estimand を「events/tick ≥ 0.8」と正直にラベル付けし (「tick の N%」と言わない)、alert 本文に「上限値 — 1 tick で複数 signal を評価すると複数回加算」を明記。誤発火率は registry readout で観測し、出たら engine 側 distinct-tick 計装を別 R3 で起案。pin 11 本目。
 - 本 run の live 陽性対照: 本番 status + block-counts (02:35Z) → `stuck=0 structural(>200, not alerted)=17`、旧規則なら 17 key で alert。
 
 ## 5. 読み手 (実効確認) と残課題
