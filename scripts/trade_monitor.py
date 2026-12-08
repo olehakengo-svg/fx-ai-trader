@@ -32,8 +32,45 @@ FACTORS_URL = "https://fx-ai-trader.onrender.com/api/demo/factors"
 # 直近Ntime間トレード0件で警告
 NO_TRADE_WARN_HOURS = 4
 
-# block_countがこの値を超えたら異常
+# ── block_counts 異常検出 (2026-12-08 rule:R3 で再定義) ──
+# 旧定義「status.block_counts の値 > 200」は恒真だった: 計数器は再起動以来の
+# per-tick 累積 (app.py /api/demo/block-counts docstring: ~30s poll、最大 ~52x
+# per-bar inflation、deploy でリセット) で、設計どおり毎 tick 再評価される gate
+# (R2 demote registry / 同一 bar dedup / rnb の WAIT tick 計数 ...) は数時間で
+# 必ず 200 を超える。通算 693 alert 中 453 本、11〜12 月は 65 本中 61 本が
+# これらの設計 gate だけで鳴り、LLM 診断が毎回「原因」を捏造して KB に
+# commit されていた。詳細: knowledge-base/wiki/decisions/
+# trade-monitor-block-counts-vacuous-2026-12-08.md
+#
+# 新定義 (estimand を宣言する): 「設計 gate 以外の reason の block events が、
+# ある mode の完了 tick 数の ≥ BLOCK_STUCK_RATIO 倍 (events/tick) に再起動以来
+# 達している」= gate が stuck している疑い。分母は status.tick_counts[mode]。
+# ⚠️ 分子は block **events** で distinct tick ではない (PR #408 Codex P2 2 巡目):
+# 1 tick が primary + live_promote_emit を順に評価すると同 reason が複数回
+# 加算され得るため、events/tick は「block された tick の割合」の**上限値**。
+# distinct-tick 計数は engine 側 (_record_entry_block) の計装が要る = 本 tool
+# の外。上限値である旨を alert 本文に明記し、読み手 (registry
+# trade-monitor-block-counts-postfix-readout) で誤発火率を観測する。
+BLOCK_STUCK_RATIO = 0.8
+BLOCK_MIN_TICKS = 100
+# 旧閾値は fallback (tick_counts 不在) でも使わない — 互換のため名前だけ残す。
 BLOCK_ANOMALY_THRESHOLD = 200
+
+# 設計どおり毎 tick 再評価される gate (= count ∝ uptime、異常ではない)。
+# 根拠は decisions/trade-monitor-block-counts-vacuous-2026-12-08.md §3 の表。
+# ここに載せる = 「大きくて当然」の宣言であり、gate 自体の是非 (hedge_block の
+# shadow→live 抑制 = user 決裁待ち 等) はここでは扱わない。
+STRUCTURAL_BLOCK_REASONS = frozenset({
+    "r2_shadow_demoted_cell",   # R2 registry (modules/shadow_demote_registry.py)
+    "order_bar_dedup",          # 同一 bar の重複 signal (bar 終了まで毎 tick)
+    "no_signal",                # rnb lane の WAIT tick 計数 (block ではない)
+    "direction_filter",         # rnb WAIT path (100% WAIT、MEMORY rnb_block_counter)
+    "hedge_block",              # R2/H2 設計 (shadow 建玉も数える、user 決裁待ち)
+    "score_gate",               # 方向 misalign の毎 tick 再評価
+    "conf<30",                  # confidence floor の毎 tick 再評価
+    "max_open",                 # 建玉上限 (建玉が閉じるまで毎 tick)
+})
+BLOCK_COUNTS_URL = "https://fx-ai-trader.onrender.com/api/demo/block-counts"
 
 
 def fetch_json(url: str, timeout: int = 15) -> dict:
@@ -265,15 +302,117 @@ def check_open_positions(status: dict) -> list[str]:
     return notifications
 
 
-def check_block_counts(status: dict) -> list[str]:
-    issues = []
-    block_counts = status.get("block_counts", {})
-    anomalies = {k: v for k, v in block_counts.items() if v > BLOCK_ANOMALY_THRESHOLD}
-    if anomalies:
-        top = sorted(anomalies.items(), key=lambda x: -x[1])[:5]
-        detail = ", ".join(f"{k}={v}" for k, v in top)
-        issues.append(f"⚠️ **block_counts異常** — {detail}")
-    return issues
+def _block_key_parts(key: str) -> tuple[str, str]:
+    """`mode:reason(detail)` → (mode, reason)。reason は '(' / 2 つ目の ':' の前まで。
+
+    例: `scalp:spread_gate(4.2>3.0)` → ("scalp", "spread_gate")
+        `daytrade_eurjpy:unknown_type:ihs_neckbreak` → ("daytrade_eurjpy", "unknown_type")
+        `rnb_usdjpy:no_signal` → ("rnb_usdjpy", "no_signal")
+    """
+    if ":" not in key:
+        return "", key.split("(", 1)[0]
+    mode, rest = key.split(":", 1)
+    reason = rest.split(":", 1)[0].split("(", 1)[0]
+    return mode, reason
+
+
+def analyze_block_counts(status: dict, block_payload: dict | None = None) -> dict:
+    """block_counts の stuck-gate 検出 (2026-12-08 rule:R3 再定義)。
+
+    返り値:
+      issues     — Discord/LLM に回す異常 (list[str])
+      structural — 設計 gate で閾値級の key (報告のみ、鳴らさない) {key: count}
+      source     — "block-counts" (全 key) / "status" (top-30 切り詰め) / "none"
+      notes      — 読み手が折り畳んだ事実 (tick_counts 不在 等) list[str]
+
+    旧実装 (絶対値 > 200) は per-tick 累積計数器に対して恒真だった。
+    新実装は「設計 gate 以外の reason の block events が mode の tick 数の
+    ≥ BLOCK_STUCK_RATIO 倍 (events/tick、distinct tick 割合の上限値)」だけを異常とし、設計 gate は structural に分けて本文に件数を残す
+    (黙って捨てない)。分母 tick_counts が無ければ判定せず notes に書く。
+    """
+    issues: list[str] = []
+    structural: dict[str, int] = {}
+    notes: list[str] = []
+
+    counts: dict = {}
+    source = "none"
+    if isinstance(block_payload, dict) and not block_payload.get("_fetch_error"):
+        raw = block_payload.get("counts")
+        if isinstance(raw, dict):
+            counts = raw
+            source = "block-counts"
+    if source == "none":
+        raw = status.get("block_counts") if isinstance(status, dict) else None
+        if isinstance(raw, dict) and raw:
+            counts = raw
+            source = "status"
+            notes.append(
+                "block-counts endpoint 不読込 → status.block_counts (top-30 切り詰め) で代替"
+            )
+    if not counts:
+        return {"issues": issues, "structural": structural, "source": source,
+                "notes": notes}
+
+    tick_counts = status.get("tick_counts") if isinstance(status, dict) else None
+    if not isinstance(tick_counts, dict) or not tick_counts:
+        tick_counts = {}
+        notes.append("tick_counts 不在 → stuck 比率を計算せず (判定スキップ)")
+
+    # (mode, reason) で集約してから比率を取る (PR #408 Codex P2): 計数器は
+    # `unknown_type:<entry_type>` / `blocked_type:<entry_type>` / `spread_gate(4.2>3.0)`
+    # のように suffix 付きで key を分けるため、key 単位の比率では同一 reason の
+    # block が薄まって閾値を下回る (500+500 / 1000 ticks が 50%+50% に見える)。
+    grouped: dict[tuple[str, str], dict] = {}
+    for key, value in counts.items():
+        if not isinstance(value, (int, float)):
+            continue
+        mode, reason = _block_key_parts(str(key))
+        if reason in STRUCTURAL_BLOCK_REASONS:
+            if value > BLOCK_ANOMALY_THRESHOLD:
+                structural[str(key)] = int(value)
+            continue
+        g = grouped.setdefault((mode, reason), {"count": 0, "keys": []})
+        g["count"] += int(value)
+        g["keys"].append((str(key), int(value)))
+    for (mode, reason), g in grouped.items():
+        ticks = tick_counts.get(mode)
+        if not isinstance(ticks, (int, float)) or ticks < BLOCK_MIN_TICKS:
+            continue
+        ratio = float(g["count"]) / float(ticks)
+        if ratio >= BLOCK_STUCK_RATIO:
+            keys = ", ".join(
+                f"`{k}`={v}" for k, v in sorted(g["keys"], key=lambda kv: -kv[1])[:5]
+            )
+            issues.append(
+                f"⚠️ **block_counts: gate stuck 疑い** — {mode}:{reason} = {g['count']} "
+                f"block events / {int(ticks)} ticks = {ratio:.2f} events/tick "
+                f"(再起動以来、key {len(g['keys'])}: {keys}; 設計 gate 以外の reason。"
+                f"⚠️ events/tick は block された tick 割合の上限値 — 1 tick で複数 signal を"
+                f"評価すると同 reason が複数回加算される)"
+            )
+    issues.sort()
+    return {"issues": issues, "structural": structural, "source": source,
+            "notes": notes}
+
+
+def format_block_summary(result: dict) -> str:
+    """analyze_block_counts の結果 1 行 (stdout 用、黙って折り畳まない)。"""
+    structural = result.get("structural") or {}
+    top = sorted(structural.items(), key=lambda kv: -kv[1])[:5]
+    detail = ", ".join(f"{k}={v}" for k, v in top) if top else "-"
+    notes = "; ".join(result.get("notes") or [])
+    return (
+        f"block_counts: source={result.get('source')} "
+        f"stuck={len(result.get('issues') or [])} "
+        f"structural(>{BLOCK_ANOMALY_THRESHOLD}, not alerted)={len(structural)} [{detail}]"
+        + (f" notes: {notes}" if notes else "")
+    )
+
+
+def check_block_counts(status: dict, block_payload: dict | None = None) -> list[str]:
+    result = analyze_block_counts(status, block_payload)
+    print(format_block_summary(result))
+    return list(result["issues"])
 
 
 def check_logs(logs: dict) -> list[str]:
@@ -398,12 +537,16 @@ def main() -> int:
     status = fetch_json(STATUS_URL)
     logs   = fetch_json(LOGS_URL)
     trades = fetch_json(TRADES_URL)
+    # 2026-12-08 (rule:R3): block_counts は status の top-30 切り詰めでなく
+    # 全 key を返す endpoint から読む (切り詰めは設計 gate で埋まり、下位の
+    # stuck gate を隠す)。不読込時は analyze_block_counts が status に fallback。
+    block_payload = fetch_json(BLOCK_COUNTS_URL)
 
     issues: list[str] = []
     issues += check_system_health(status)
     issues += check_trade_activity(status, trades)
     issues += check_open_positions(status)  # v8.9: 含み益/損監視
-    issues += check_block_counts(status)
+    issues += check_block_counts(status, block_payload)
     issues += check_logs(logs)
 
     # v8.9: 戦略パフォーマンス通知（問題がなくても好調戦略は通知）
