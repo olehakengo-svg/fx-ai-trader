@@ -1854,6 +1854,16 @@
       "resolved": "2026-12-06",
       "execution_subject": "Claude autopilot (記録のみ)",
       "resolution": "修理 PR #403 (merge 58e9de5e1 04:58:53Z) 後の最初の cron alert 12-06 05:50Z (raw/audits/shadow-promote-r2-alert-2026-12-06-0550.md、Actions run 47614964107) の Apply 節: (a) `Registry cells: 33` ✅ (b) `Already registered CRITICAL cells: 3` = bb_squeeze_breakout×EUR_USD / dt_sr_channel_reversal×GBP_JPY / wick_imbalance_reversion×AUD_JPY ✅ (c) `Missing CRITICAL cells: 1` = CRITICAL 4 − 登録 3 = london_breakout×EUR_USD ✅ → 2026-05-08 以来 762 本ぶりに Missing ≠ CRITICAL 件数。workflow_dispatch 05:56Z (autopilot 手動、確認用) も同値。期日 12-07 の前倒し resolve (autopilot 2026-12-06)。"
+    },
+    {
+      "id": "trade-monitor-block-counts-postfix-readout",
+      "active": true,
+      "type": "deadline_info",
+      "deadline": "2026-12-10",
+      "doc": "knowledge-base/wiki/decisions/trade-monitor-block-counts-vacuous-2026-12-08.md",
+      "message": "scripts/trade_monitor.py の「block_counts異常」検出器は status.block_counts (再起動以来の per-tick 累積、top-30 切り詰め) の絶対値 > 200 で判定しており恒真だった (通算 693 alert 中 453 本、11〜12 月 65 本中 61 本が設計 gate だけで鳴り、LLM 診断が原因を捏造して raw/trade-logs/*-monitor.md に commit)。2026-12-08 autopilot が R3 で estimand を「設計 gate 以外の reason が mode の tick の ≥80% を block (stuck 疑い)」に再定義し、設計 gate は STRUCTURAL_BLOCK_REASONS として stdout に件数を残す。本 entry = 修理後の trade-monitor.yml run で検出器が実際に静かになり、かつ黙って折り畳んでいないことの確認。",
+      "condition": "修理 PR merge 後の平日 trade-monitor run (平日 2h 毎、UTC 偶数時) を 3 run 以上観測して (a) raw/trade-logs/<date>-monitor.md に設計 gate (r2_shadow_demoted_cell / order_bar_dedup / no_signal / direction_filter / hedge_block / score_gate / conf<30 / max_open) だけの `block_counts異常` が追加されない、(b) Actions の run log に `block_counts: source=block-counts stuck=0 structural(>200, not alerted)=N` (N ≥ 1) が出る、(c) 異常なし run は Discord 無送信 (`✅ 異常なし`) のまま。(a)〜(c) で resolve。`source=status` が続く場合は block-counts endpoint 不読込 = 別 R3。",
+      "reachability": "Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 12-10 超過で 12-11 00:20Z に TRIGGERED。autopilot 12-09 / 12-10 run が先に読む。読み手 = raw/trade-logs の markdown (grep 'block_counts異常') + `gh run list --workflow trade-monitor.yml` → `gh run view <id> --log | grep 'block_counts:'`。"
     }
   ]
 }
