@@ -6843,6 +6843,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 ### 推奨戦略配分
 **NO ACTION推奨** — ただし監視強化を推奨
 
+### 2026-12-08 (Post-Tokyo Report)
+| PnL | ¥0 |
+| WR | N/A |
+- **r2_shadow_demoted_cell** がscalp系全体で最多ブロック（合計775件超）。シャドウ評価でデモートされたセルが実行ゲートを閉じている。構造的抑制であり正常動作。
+- **order_bar_dedup** がdaytrade系で多発（合計239件）。同一バーへの重複注文を排除しており正常動作。
+- **gbp_asia_flash_crash** (28件) — GBP_USDのアジア時間フラッシュクラッシュガードが発動。現レート(GBP/USD 1.29976)での急変動リスクを回避。
+- Fidelity Cutoff後の有効トレードN=0（本日東京セッション）。統計判断のための新規データ蓄積なし。
+- DD防御中（0.2x lot、defensive ON）— ¥35,922 DD / EQ Peak比10.0%。現状の防御水準は適切。
+- 全ブロックは既存ロジック（shadow demote / dedup / flash crash guard）の正常作動であり、戦略パラメータに帰因する問題は観測されていない。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象

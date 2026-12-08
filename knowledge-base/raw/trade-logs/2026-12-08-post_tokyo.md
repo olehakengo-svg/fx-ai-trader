@@ -1,39 +1,47 @@
 # Post-Tokyo Report: 2026-12-08
 
 ## Analyst Report
-# 東京セッション Post-Tokyo Report — 2026-12-08 04:43 UTC (JST 13:43)
+# Post-Tokyo Report — 2026-12-08 07:27 UTC
 
 ---
 
 ## 1. 東京セッション結果
 
+**東京セッション: トレードなし**
+
 | 項目 | 値 |
 |---|---|
-| セッション (UTC 00:00-06:00) | **トレードなし** |
+| セッション (UTC 00:00–06:00) | トレード 0件 |
 | PnL | ¥0 |
-| トレード数 | 0 |
-| 勝率 (WR) | N/A |
-
-東京セッション中のエグゼキューションはゼロ。全モード ON 状態にも関わらず、シグナル未発生または Block による完全不発。
+| WR | N/A |
+| OANDA Live Fill | 0件 |
 
 ---
 
 ## 2. What Worked
 
-**該当なし** — セッション内約定ゼロにつき評価対象なし。
+**該当なし** — 東京セッション中に約定トレードは存在しない。
 
 ---
 
 ## 3. What Didn't Work
 
-**該当なし（約定ゼロ）**ただし、Block Counts から間接的な「不発要因」を読み取る：
+**直接失敗トレードは記録なし。** ただし約定機会を阻害した主要ブロック要因は以下の通り：
 
-| 不発要因 | 主戦略 | 件数 | 解釈 |
-|---|---|---|---|
-| `r2_shadow_demoted_cell` | scalp / scalp_5m / scalp_eur / scalp_5m_gbp / scalp_5m_eur | 125件合計 | R2降格セルによるシグナル抑制が支配的 |
-| `no_signal` | rnb_usdjpy | 94件 | レンジ相場 (USD_JPY ATR%ile=41%) でシグナル枯渇 |
-| `regime_squeeze_mr` | daytrade_eurgbp | 20件 | スクイーズ継続、ブレイクアウト条件不充足 |
-| `order_bar_dedup` | daytrade_eurjpy | 25件 | 同バー内重複発注ガード発動 |
+| 主要ブロック要因 | Count | 影響戦略 |
+|---|---|---|
+| `rnb_usdjpy:no_signal` | 393 | rnb_usdjpy |
+| `scalp:r2_shadow_demoted_cell` | 341 | scalp |
+| `scalp_eur:r2_shadow_demoted_cell` | 156 | scalp_eur |
+| `daytrade_eur:order_bar_dedup` | 113 | daytrade_eur |
+| `daytrade_eurgbp:hedge_block` | 84 | daytrade_eurgbp |
+| `daytrade_eurgbp:regime_squeeze_mr` | 66 | daytrade_eurgbp |
+| `daytrade_gbpusd:gbp_asia_flash_crash` | 28 | daytrade_gbpusd |
+
+**主因サマリー:**
+- **r2_shadow_demoted_cell** がscalp系全体で最多ブロック（合計775件超）。シャドウ評価でデモートされたセルが実行ゲートを閉じている。構造的抑制であり正常動作。
+- **order_bar_dedup** がdaytrade系で多発（合計239件）。同一バーへの重複注文を排除しており正常動作。
+- **gbp_asia_flash_crash** (28件) — GBP_USDのアジア時間フラッシュクラッシュガードが発動。現レート(GBP/USD 1.29976)での急変動リスクを回避。
 
 ---
 
@@ -41,49 +49,57 @@
 
 **NO — パラメータ変更不要**
 
-根拠：
-- Fidelity Cutoff後の有効トレード蓄積が進行中であり、現セッションのゼロ約定はBlock機構が正常機能している証拠
-- DD防御 **0.2x (defensive mode ON)** が継続中 → lot制限が実効的に効いている局面でパラメータ変更を加えることは制御変数の汚染
-- `r2_shadow_demoted_cell` ブロックは設計通りの品質フィルター機能であり、解除判断にはN≥30のシャドウ実績が先決
+根拠:
+- Fidelity Cutoff後の有効トレードN=0（本日東京セッション）。統計判断のための新規データ蓄積なし。
+- DD防御中（0.2x lot、defensive ON）— ¥35,922 DD / EQ Peak比10.0%。現状の防御水準は適切。
+- 全ブロックは既存ロジック（shadow demote / dedup / flash crash guard）の正常作動であり、戦略パラメータに帰因する問題は観測されていない。
+- OANDA転送率0%（50/50 SKIP）はshadow_tracking + pair_demotedによるもので、コード外からの介入は不要。
 
 ---
 
 ## 5. ロンドンセッション準備
 
-### ATR / レジーム変化予測
+### ATR/レジーム変化予測
 
-| ペア | 現レジーム | ATR%ile | ロンドン移行予測 |
+| ペア | 現レジーム | ATR%ile | 東京→ロンドン移行予測 |
 |---|---|---|---|
-| EUR_JPY | RANGING | 55% | ロンドンOpen (UTC 07:00-08:00) でボラ拡張可能性あり。SMA20 Slope = -0.00427 (弱下落) → 下方ブレイク警戒 |
-| EUR_USD | TRENDING_DOWN | 55% | トレンド継続圏内。ロンドンで下方加速シナリオが主流 |
-| GBP_JPY | RANGING | 67% | ATR%ile高め＋RANGING → フォールスブレイクリスク大 |
-| GBP_USD | TRENDING_DOWN | 59% | EUR_USDと相関高。同方向リスク集中に注意 |
-| USD_JPY | RANGING | 41% | ATR枯渇。ロンドンでも方向感出にくい可能性 |
+| EUR_JPY | RANGING | 55% | ロンドン開始でボラ拡大、トレンド転換リスク中程度 |
+| EUR_USD | TRENDING_DOWN | 55% | 下降トレンド継続。SMA20 slope −0.00818 は強め |
+| GBP_JPY | RANGING | 67% | ATR高め＋RANGING → ブレイクアウト候補だが方向不明 |
+| GBP_USD | TRENDING_DOWN | 59% | EUR_USDと同方向。GBP flash crash guard継続発動リスク |
+| USD_JPY | RANGING | 41% | ATR低位。rnb_usdjpy向けだがno_signal多発継続見込み |
+
+**レジーム概観:** EUR/GBP系はTRENDING_DOWN優勢、JPYクロスはRANGING。ロンドンフィックスに向けたEUR/GBP方向性継続が最有力シナリオ。
 
 ### 推奨戦略配分
 
-**NO ACTION推奨** — ただし監視強化を推奨
+| 戦略 | 推奨 | 根拠 |
+|---|---|---|
+| daytrade_eurusd / daytrade_1h_eur | **待機優先** | TRENDING_DOWN × DD防御 → 戦略ロジックが発火すれば許容 |
+| scalp系（scalp_eur / scalp_5m_eur） | **待機** | r2_shadow_demotedが大量ブロック中。セル昇格待ち |
+| daytrade_eurgbp | **待機** | hedge_block + regime_squeeze_mrが継続。ロンドン移行後もスクイーズ解消まで非活性 |
+| daytrade_gbpusd | **注意継続** | flash_crash guard 28件 — ロンドン時間でgap拡大リスク残存 |
+| rnb_usdjpy | **現状維持** | RANGING 41% ATR → no_signal継続見込み。介入不要 |
 
-| 推奨根拠 | 詳細 |
-|---|---|
-| DD防御0.2x継続中 | lot multiplier 0.2xの状態での積極展開はリスク/リターン不均衡 |
-| OANDA転送率0% (50/50 SKIP) | 全トレードがデモ止まり。本番稼働条件（EV・N基準）未達 |
-| `agg_kelly=-0.223<0` ブロック活性 | ケリー基準がマイナス = 現在の勝率・ペイオフ水準では期待値ベースでの発注は不適 |
-| GBP_JPY ATR%ile=67% + RANGING | 高ボラ×レンジ = scalp誤発火リスク最大局面 |
+**→ NO ACTION推奨（ロンドン開始段階）**
 
-**唯一の条件付き例外**：EUR_USD・GBP_USD のTRENDING_DOWNが継続確認できた場合、`daytrade_gbpusd` / `daytrade_eur` のシグナルを監視対象に置く（ただし実行はシステム自律判断に委ねる）。
+推奨根拠:
+1. **DD防御発動中 (0.2x lot)** — 積極的配分変更はDD回復を優先するミッション方針と矛盾
+2. **N=0（本日）** — 東京セッションのデータ蓄積ゼロ。ロンドン開始時の判断根拠が薄い
+3. **shadow_tracking 13件 + pair_demoted 5件** — システムが既に自律的にリスク絞り込み中
+4. **agg_kelly=−0.223** が不変 — ケリー基準がマイナスのまま。システムレベルでのエッジ不足が継続
 
 ---
 
 ## 6. クオンツ見解
 
-### 最重要シグナル
+**最重要シグナル: DD防御10.0%到達 × ゼロ約定の構造的停滞**
 
-**`r2_shadow_demoted_cell` による信号抑制125件 — これはシステムが自己防衛している証拠であり、現時点では「正常」と読む**
+現在のDD(¥35,922 / 10.0%)はピーク比で防御ライン上限に位置している。0.2x lot multiplierで稼働中にもかかわらず東京セッション約定ゼロ・OANDA転送率0%が続いており、**システムはリスク抑制を最大化した状態でありながら収益機会も同時にゼロ化している**。
 
-ただし本質的問題は別層にある：**OANDA転送率0%（50件全SKIP）＋`agg_kelly=-0.223`の固着**。ケリー係数がマイナスに張り付いている状態は、シャドウトレード全体の勝率・ペイオフ比が期待値ベースで破綻していることを意味する。東京セッションのゼロ約定は「静寂」ではなく、**システムが発火を試みても品質フィルターが全弾を止めている状態**として解釈すべき。
+`agg_kelly=−0.223`の不変継続が示すのは、現在の通貨ペア構成・戦略セルがDD防御局面においてエッジを発揮できていないこと。ロンドンセッションでEUR/GBP系のTRENDING_DOWNが継続すれば約定機会は生まれうるが、shadow_demote + pair_demotedフィルターが先に刈り取る可能性が高い。
 
-DD ¥35,922（EQ Peak比 10.0%）は防御閾値ちょうどであり、defensive modeを維持したまま戦略品質の改善（N≥30到達・EV正転換）を待つフェーズが当面継続する。ロンドンセッションで介入する必要はなく、**最優先事項はシャドウ蓄積によるN=30到達の確認**である。
+**推奨判断: N≥30到達まで観測継続。ロンドン移行後も現行防御パラメータの変更は行わない。**
 
 ## SL replacement storm guard（決定的出力 — LLM 非経由、読み方: storm-guard-design-2026-09-22 §3）
 ### SL replacement storm guard
