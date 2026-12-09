@@ -30,7 +30,28 @@ TRADES_URL = "https://fx-ai-trader.onrender.com/api/demo/trades?limit=100"
 FACTORS_URL = "https://fx-ai-trader.onrender.com/api/demo/factors"
 
 # 直近Ntime間トレード0件で警告
+# ⚠️ estimand: /api/demo/trades は shadow 行込み。この検出器は「行が書けて
+# いるか」であり、LIVE 無発火の検出器ではない (2026-12-09 rule:R3 で relabel)。
 NO_TRADE_WARN_HOURS = 4
+
+# ── 行鮮度 SSOT の relay (2026-12-09 rule:R3) ──
+# /api/demo/status の freshness_ui (modules/freshness_policy.classify_freshness)
+# は engine_tick / candidate_row / trade_row (shadow込) / live_fill_row の 4 系列を
+# 市場オープン時間で判定済み (閾値 15分 / 6h / 24h / 120h は SSOT 側)。本 tool は
+# 2026-08-29 の SSOT 化以降もこれを読んでおらず、live_fill_row が stale
+# (2026-12-09 08:09Z: 最終 LIVE 約定 11-30 20:02Z、市場オープン換算 156.1h > 120h)
+# でも shadow 行が 4h 以内にあれば「✅ 異常なし」を 3 run 連続で print した。
+# freshness_policy の docstring が警告する「畳むと 133 市場オープン時間の LIVE
+# ゼロが正常に見える」をこの tool が再演していた。詳細:
+# knowledge-base/wiki/decisions/trade-monitor-live-fill-blindness-2026-12-09.md
+#
+# 規律: level は SSOT の判定をそのまま relay し、この tool で閾値を発明しない。
+# freshness_ui が無い / 空 / error も沈黙させない (unknown は「値が無い」)。
+# SSOT relay の issue には FRESHNESS_SSOT_TAG を付け、LLM 診断 (raw status を
+# LLM に流す型、lesson-raw-json-to-llm) に渡さない — 鳴る理由は決定論的に
+# 本文へ印字済みで、捏造の余地を与えない。
+FRESHNESS_SSOT_TAG = "[SSOT:freshness_ui]"
+ALERT_FRESHNESS_LEVELS = frozenset({"stale", "unknown"})
 
 # ── block_counts 異常検出 (2026-12-08 rule:R3 で再定義) ──
 # 旧定義「status.block_counts の値 > 200」は恒真だった: 計数器は再起動以来の
@@ -137,18 +158,110 @@ def check_trade_activity(status: dict, trades: dict) -> list[str]:
             for m in modes.values()
             if m.get("running")
         )
+        # ⚠️ shadow 行込み (demo_trades 全体)。LIVE 無発火は check_row_freshness
+        # の「LIVE 約定」行が答える — ここで live を語らない。
         if all_wait:
             issues.append(
-                f"⚠️ **直近{NO_TRADE_WARN_HOURS}時間トレード0件** かつ全モードWAIT — "
-                "発火条件を満たしていないか、フィルターで全遮断の可能性"
+                f"⚠️ **直近{NO_TRADE_WARN_HOURS}時間トレード行0件 (shadow込)** かつ全モードWAIT — "
+                "発火条件を満たしていないか、フィルターで全遮断の可能性 "
+                "(live 無発火の検出器ではない)"
             )
         else:
             issues.append(
-                f"⚠️ **直近{NO_TRADE_WARN_HOURS}時間トレード0件** "
-                "（一部モードはシグナルあり — 遮断フィルター確認推奨）"
+                f"⚠️ **直近{NO_TRADE_WARN_HOURS}時間トレード行0件 (shadow込)** "
+                "（一部モードはシグナルあり — 遮断フィルター確認推奨、"
+                "live 無発火の検出器ではない）"
             )
 
     return issues
+
+
+def check_row_freshness(status: dict) -> list[str]:
+    """行鮮度 SSOT (status.freshness_ui) を relay する (2026-12-09 rule:R3).
+
+    level ∈ ALERT_FRESHNESS_LEVELS (stale / unknown) の family だけ issue にする。
+    ok は何もしない、idle (行なし = 初期状態) は SSOT が「異常ではない」と判定
+    済みなので鳴らさない。freshness_ui 自体が無い / 空 / error は **沈黙させない**
+    (閾値はこの tool で発明しない = 版ずれ or classify_freshness 失敗を疑え)。
+    返す文字列には FRESHNESS_SSOT_TAG を含め、split_llm_issues で LLM 診断から
+    除外できるようにする。
+    """
+    if status.get("_fetch_error"):
+        return []
+    ui = status.get("freshness_ui")
+    families = ui.get("families") if isinstance(ui, dict) else None
+    if not families:
+        err = ui.get("error") if isinstance(ui, dict) else None
+        state = "不在" if ui is None else ("壊れている" if not isinstance(ui, dict) else "空")
+        return [
+            f"⚠️ **鮮度 SSOT が読めない** {FRESHNESS_SSOT_TAG} — "
+            f"status.freshness_ui が{state}"
+            + (f" (error: {str(err)[:120]})" if err else "")
+            + " — 閾値をこの tool で発明しない (版ずれ / classify_freshness 失敗を疑う)"
+        ]
+    issues: list[str] = []
+    for fam in families:
+        if not isinstance(fam, dict):
+            continue
+        level = fam.get("level")
+        if level not in ALERT_FRESHNESS_LEVELS:
+            continue
+        label = fam.get("label") or fam.get("key") or "?"
+        if level == "stale":
+            hours = fam.get("market_open_hours")
+            if isinstance(hours, (int, float)):
+                age = f"市場オープン換算 {hours:.1f}h"
+            else:
+                age = f"経過 {fam.get('age_text', '—')}"
+            detail = fam.get("detail")
+            if detail and detail in age:
+                detail = None  # market_open 系列の detail は age と同文 → 重複させない
+            issues.append(
+                f"🔴 **{label} stale** {FRESHNESS_SSOT_TAG} — "
+                f"最終 {fam.get('last_at', '—')}、{age} > 閾値 {fam.get('threshold_text', '—')}"
+                + (f" ({detail})" if detail else "")
+            )
+        else:
+            issues.append(
+                f"⚠️ **{label} 鮮度 unknown** {FRESHNESS_SSOT_TAG} — "
+                f"{fam.get('detail') or '値なし'}"
+            )
+    return issues
+
+
+def split_llm_issues(issues: list[str]) -> list[str]:
+    """LLM 診断に渡す issue だけ残す — SSOT relay (決定論的に理由が印字済み) は除く."""
+    return [i for i in issues if FRESHNESS_SSOT_TAG not in i]
+
+
+# ── 戦略パフォーマンス通知の UTC 日 1 回上限 (2026-12-09 rule:R3) ──
+# v8.9 の perf 通知は「異常なし run だけ」送る設計だが、12-08 の検出器修理で
+# 異常なし run が常態になり、同じ 16 行 (11-16 以降 1 行も変わっていない) が
+# run 毎 (平日 2〜3 run/日) に Discord へ流れるようになった。送った内容は
+# raw/trade-logs/<date>-perf.md に残し (workflow が commit する)、同 UTC 日に
+# ファイルがあれば送らない。内容そのものの estimand は本修理の外。
+def perf_notes_path(kb_dir: Path | None = None, now: datetime | None = None) -> Path:
+    kb_dir = kb_dir or (ROOT / "knowledge-base" / "raw" / "trade-logs")
+    now = now or datetime.now(timezone.utc)
+    return kb_dir / f"{now.strftime('%Y-%m-%d')}-perf.md"
+
+
+def perf_notes_sent_today(kb_dir: Path | None = None, now: datetime | None = None) -> bool:
+    return perf_notes_path(kb_dir, now).exists()
+
+
+def record_perf_notes(notes: list[str], kb_dir: Path | None = None,
+                      now: datetime | None = None) -> Path:
+    now = now or datetime.now(timezone.utc)
+    path = perf_notes_path(kb_dir, now)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = "\n".join(f"- {n}" for n in notes)
+    path.write_text(
+        f"# Trade Monitor 戦略パフォーマンス通知: {now.strftime('%Y-%m-%d')}\n\n"
+        f"送信 {now.strftime('%H:%M UTC')} (UTC 日 1 回上限、{len(notes)} 件)\n\n{body}\n",
+        encoding="utf-8",
+    )
+    return path
 
 
 def check_strategy_performance() -> list[str]:
@@ -478,7 +591,11 @@ def diagnose_with_llm(issues: list[str], status: dict, logs: dict) -> str:
         return f"（診断API失敗: {e}）"
 
 
-def send_discord(webhook_url: str, message: str) -> None:
+def send_discord(webhook_url: str, message: str) -> bool:
+    """Discord webhook へ送る。全 chunk が届いたときだけ True (PR #410 Codex P2:
+    perf 通知の UTC 日 1 回マーカーは配送成功時にだけ記録する — 失敗を
+    「送った」と記録すると同日の残り run が全て skip になる)。"""
+    ok = True
     chunks: list[str] = []
     buf = ""
     for line in message.splitlines(keepends=True):
@@ -503,7 +620,9 @@ def send_discord(webhook_url: str, message: str) -> None:
         try:
             urllib.request.urlopen(req, timeout=10)
         except Exception as e:
+            ok = False
             print(f"  ⚠️  Discord送信失敗: {e}", file=sys.stderr)
+    return ok
 
 
 def save_to_kb(issues: list[str], diagnosis: str) -> None:
@@ -544,6 +663,7 @@ def main() -> int:
 
     issues: list[str] = []
     issues += check_system_health(status)
+    issues += check_row_freshness(status)  # 2026-12-09: 鮮度 SSOT relay (LIVE 約定 stale を含む)
     issues += check_trade_activity(status, trades)
     issues += check_open_positions(status)  # v8.9: 含み益/損監視
     issues += check_block_counts(status, block_payload)
@@ -552,16 +672,26 @@ def main() -> int:
     # v8.9: 戦略パフォーマンス通知（問題がなくても好調戦略は通知）
     perf_notes = check_strategy_performance()
     if perf_notes and not issues:
-        # 異常なしだが戦略通知あり → Discord送信（軽量）
+        # 異常なしだが戦略通知あり → Discord送信（軽量、UTC 日 1 回上限）
         webhook = os.environ.get("DISCORD_WEBHOOK_URL")
-        if webhook:
+        if perf_notes_sent_today():
+            print(f"📊 {len(perf_notes)}件の戦略通知 — 本日送信済み (UTC 日 1 回上限) → skip")
+        elif webhook:
             now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
             perf_msg = (
                 f"📊 **戦略パフォーマンス [{now}]**\n\n"
                 + "\n".join(perf_notes[:10])
             )
-            send_discord(webhook, perf_msg)
-            print(f"📊 {len(perf_notes)}件の戦略通知 → Discord送信済み")
+            if send_discord(webhook, perf_msg):
+                rec = record_perf_notes(perf_notes)
+                try:
+                    rec_txt = str(rec.relative_to(ROOT))
+                except ValueError:
+                    rec_txt = str(rec)
+                print(f"📊 {len(perf_notes)}件の戦略通知 → Discord送信済み (記録: {rec_txt})")
+            else:
+                # 配送失敗はマーカーを書かない → 同日の次 run が再送する
+                print(f"📊 {len(perf_notes)}件の戦略通知 → Discord送信失敗 (マーカー未記録、次 run が再送)")
         else:
             for p in perf_notes:
                 print(p)
@@ -572,7 +702,9 @@ def main() -> int:
 
     # 問題あり → 診断 + KB保存 + Discord送信
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    diagnosis = diagnose_with_llm(issues, status, logs)
+    # SSOT relay の issue は理由が本文に印字済み → LLM に渡さない (捏造防止)
+    llm_issues = split_llm_issues(issues)
+    diagnosis = diagnose_with_llm(llm_issues, status, logs) if llm_issues else ""
 
     # KB保存
     save_to_kb(issues, diagnosis)

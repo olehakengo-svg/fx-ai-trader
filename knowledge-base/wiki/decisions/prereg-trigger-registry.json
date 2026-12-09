@@ -1857,13 +1857,25 @@
     },
     {
       "id": "trade-monitor-block-counts-postfix-readout",
-      "active": true,
+      "active": false,
       "type": "deadline_info",
       "deadline": "2026-12-10",
       "doc": "knowledge-base/wiki/decisions/trade-monitor-block-counts-vacuous-2026-12-08.md",
       "message": "scripts/trade_monitor.py の「block_counts異常」検出器は status.block_counts (再起動以来の per-tick 累積、top-30 切り詰め) の絶対値 > 200 で判定しており恒真だった (通算 693 alert 中 453 本、11〜12 月 65 本中 61 本が設計 gate だけで鳴り、LLM 診断が原因を捏造して raw/trade-logs/*-monitor.md に commit)。2026-12-08 autopilot が R3 で estimand を「設計 gate 以外の reason が mode の tick の ≥80% を block (stuck 疑い)」に再定義し、設計 gate は STRUCTURAL_BLOCK_REASONS として stdout に件数を残す。本 entry = 修理後の trade-monitor.yml run で検出器が実際に静かになり、かつ黙って折り畳んでいないことの確認。",
       "condition": "修理 PR merge 後の平日 trade-monitor run (平日 2h 毎、UTC 偶数時) を 3 run 以上観測して (a) raw/trade-logs/<date>-monitor.md に設計 gate (r2_shadow_demoted_cell / order_bar_dedup / no_signal / direction_filter / hedge_block / score_gate / conf<30 / max_open) だけの `block_counts異常` が追加されない、(b) Actions の run log に `block_counts: source=block-counts stuck=0 structural(>200, not alerted)=N` (N ≥ 1) が出る、(c) 異常なし run は Discord 無送信 (`✅ 異常なし`) のまま。(a)〜(c) で resolve。`source=status` が続く場合は block-counts endpoint 不読込 = 別 R3。",
-      "reachability": "Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 12-10 超過で 12-11 00:20Z に TRIGGERED。autopilot 12-09 / 12-10 run が先に読む。読み手 = raw/trade-logs の markdown (grep 'block_counts異常') + `gh run list --workflow trade-monitor.yml` → `gh run view <id> --log | grep 'block_counts:'`。"
+      "reachability": "Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 12-10 超過で 12-11 00:20Z に TRIGGERED。autopilot 12-09 / 12-10 run が先に読む。読み手 = raw/trade-logs の markdown (grep 'block_counts異常') + `gh run list --workflow trade-monitor.yml` → `gh run view <id> --log | grep 'block_counts:'`。",
+      "resolved": "2026-12-09",
+      "resolution": "✅ (a)〜(c) 成立で resolve (autopilot 2026-12-09、修理 PR #408 merge 10fe6b18f 12-08 03:48Z 後の trade-monitor run 3 本 = 12-08 05:50Z / 17:17Z / 12-09 02:57Z)。(a) raw/trade-logs の `*-monitor.md` は 12-07 が最終で 12-08 / 12-09 に新規なし = 設計 gate だけの `block_counts異常` 追加 0。(b) 3 run とも Actions log に `block_counts: source=block-counts stuck=0 structural(>200, not alerted)=N` (N = 1 / 11 / 17、source=status なし)。(c) 3 run とも `✅ 異常なし` = alert 経路 (🚨 + LLM 診断 + KB 保存) 不実行。ただし `異常なし ∧ perf_notes` 経路 (v8.9 戦略パフォーマンス通知、`📊 16件の戦略通知 → Discord送信済み`) が毎 run 走るようになった — 修理前も異常なし run (11-16 / 11-19 / 11-26 / 12-04 の 4 本) で同じ 16 件を送っており新規経路ではないが、異常なし が常態化したため run 毎送信 = 同 PR 由来の副作用として 2026-12-09 に UTC 日 1 回上限 (raw/trade-logs/<date>-perf.md に記録) を追加 ([[trade-monitor-live-fill-blindness-2026-12-09]] §4)。副次観測: 直近 40 run (11-16〜12-09) の実起動は 2.35 run/平日 (cron 宣言 11 run/平日の 21%) = GitHub Actions schedule の間引き、読み手の分母は宣言でなく `gh run list` で取る。同時に発見: この 3 run は `freshness_ui.live_fill_row` = stale (市場オープン換算 156h > 120h) の最中で「異常なし」だった = 本 tool が鮮度 SSOT を読んでいない構造欠陥 → 同日 R3 で修理、読み手 = registry `trade-monitor-freshness-relay-postfix-readout` (12-11)。"
+    },
+    {
+      "id": "trade-monitor-freshness-relay-postfix-readout",
+      "active": true,
+      "type": "deadline_info",
+      "deadline": "2026-12-11",
+      "doc": "knowledge-base/wiki/decisions/trade-monitor-live-fill-blindness-2026-12-09.md",
+      "message": "scripts/trade_monitor.py は /api/demo/status の鮮度 SSOT (freshness_ui: engine_tick / candidate_row / trade_row(shadow込) / live_fill_row、閾値 15分 / 6h / 24h / 120h は SSOT 側) を 2026-08-29 の SSOT 化以降一度も読んでおらず、唯一の活動検出器 check_trade_activity は shadow 込み /api/demo/trades の 4h 窓だった。2026-12-09 08:09Z 時点で live_fill_row = stale (最終 LIVE 約定 11-30 20:02:41Z、市場オープン換算 156.1h > 120h) なのに修理後 3 run (12-08 05:50Z / 17:17Z / 12-09 02:57Z) が「✅ 異常なし」= freshness_policy docstring が警告する「畳むと LIVE ゼロが正常に見える」の再演。2026-12-09 autopilot が R3 で check_row_freshness (SSOT level の relay、stale / unknown / freshness_ui 不在を鳴らす、閾値は発明しない) を追加、SSOT relay issue は [SSOT:freshness_ui] タグで LLM 診断から除外、check_trade_activity の本文を「トレード行 (shadow込)」に relabel、perf 通知を UTC 日 1 回上限に。本 entry = 修理後の run で検出器が実際に鳴り、LLM 診断が付かず、perf 通知が日 1 回に収まることの確認。",
+      "condition": "修理 PR merge 後の平日 trade-monitor run を 2 run 以上観測して (a) LIVE fill が再開していなければ Actions log と raw/trade-logs/<date>-monitor.md に `🔴 **LIVE 約定 stale** [SSOT:freshness_ui] — 最終 2026-11-30 20:02:41、市場オープン換算 >120h > 閾値 120時間` が出る (再開していれば /api/demo/status の freshness_ui.live_fill_row.level が ok で alert が出ない = 一致で代替確認)、(b) その alert の `### 診断` 節が存在しない (SSOT relay だけの issue では diagnose_with_llm を呼ばない)、(c) raw/trade-logs/<date>-perf.md が UTC 日あたり 1 件以下 (異常なし run が無ければ 0 件)。(a)〜(c) で resolve。`鮮度 SSOT が読めない` が出た場合は status の版ずれ = 別 R3。",
+      "reachability": "Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 12-11 超過で 12-12 00:20Z に TRIGGERED。autopilot 12-10 / 12-11 run が先に読む。読み手 = `gh run list --workflow trade-monitor.yml` → `gh run view <id> --log | grep -E 'LIVE 約定|診断|perf'` + raw/trade-logs の markdown。実起動は 2.35 run/平日 (schedule 間引き) なので 2 run は 1 営業日で揃う。"
     }
   ]
 }
