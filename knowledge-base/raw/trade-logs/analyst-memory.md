@@ -6893,6 +6893,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 ### 推奨戦略配分
 **NO ACTION推奨**
 
+### 2026-12-09 (Pre-Tokyo Briefing)
+前日（2026-12-08）はトレード**ゼロ**。PnL = 0、WR = N/A。
+| Strategy | Pair | N | WR% | EV | PnL |
+- 全27モード稼働中、前日約定ゼロ。`rnb_usdjpy:no_signal`が91件と最多ブロック。
+- `r2_shadow_demoted_cell`が`scalp_5m_gbp(52)`, `daytrade_gbpjpy(34)`, `scalp_5m(34)`, `scalp(28)`に集中 → Sentinel R2降格ロジックが広範に作動しており、実行可能セルが著しく制限されている。
+- `order_bar_dedup`が`daytrade_gbpusd(48)`, `daytrade_eur(18)`, `daytrade(12)`で多発 → 同一バー内の重複シグナルは正常防御だが、件数の多さは信号密度の問題を示唆。
+- 全50トレードがSKIP（LIVE転送ゼロ）。Bridge blockの主因は`shadow_tracking(12件)`と`promo_block:pair_demoted(3件)`。
+- `agg_kelly=-0.223<0`でblocked 1件 — Kelly負値は期待値負の状態を示す。
+- **現状維持監視**：ブロック機構は正常動作中。強制介入より自然なN蓄積を待つ局面。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
