@@ -6873,6 +6873,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 | WR | N/A | N/A |
 - EUR_USD / GBP_USD: **TRENDING_DOWN**（SMAスロープ −0.00818）→ daytrade_eur / daytrade_gbpusd でシグナルは発生しているが `order_bar_dedup` が645件・367件でブロック
 
+### 2026-12-09 (Pre-Tokyo Briefing)
+前日（2026-12-08）はトレード**ゼロ**。PnL = ¥0、WR = N/A。
+| Strategy | Pair | N | WR% | EV | PnL |
+> **注意**: N=1は統計的に「データなし」。WR100%・EV+2.00は判断材料として無効。
+> 昇格基準（N≥30 & EV≥1.0）・降格基準（N≥30 & EV<-0.5）ともに、現時点では**該当戦略なし**。
+- **Layer A — R2降格ブロック（Scalp系全滅）**: `scalp`・`scalp_eur`・`scalp_5m`・`scalp_5m_eur`・`scalp_5m_gbp`・`daytrade_eurjpy`・`daytrade_gbpjpy` が `r2_shadow_demoted_cell` によってブロック。これはScalp系の実質停止を意味する。
+- **Layer B — order_bar_dedup（Daytrade系の流量制限）**: `daytrade_eur`（776）・`daytrade`（417）・`daytrade_gbpusd`（396）・`daytrade_audjpy`（309）等でシグナルは発生しているが重複排除で流れていない。シグナル自体は存在するが約定に至らない構造。
+- `shadow_tracking`: 15件（Shadow取引として処理）
+- `shadow_tracking(shadow_emit_no_lot)`: 3件（Lot未設定）
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
