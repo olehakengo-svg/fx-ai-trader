@@ -156,6 +156,27 @@ def test_perf_notes_once_per_utc_day(tmp_path: Path):
     assert not tm.perf_notes_sent_today(tmp_path, d2)
 
 
+def test_send_discord_reports_delivery_and_marker_waits_for_success(monkeypatch, tmp_path: Path):
+    """PR #410 Codex P2: a timed-out webhook must not be recorded as sent."""
+    import urllib.request
+
+    def boom(*a, **k):
+        raise TimeoutError("simulated timeout")
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+    assert tm.send_discord("https://example.invalid/hook", "x") is False
+
+    class _Resp:
+        def read(self): return b""
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: _Resp())
+    assert tm.send_discord("https://example.invalid/hook", "x") is True
+
+    # the marker is only written on the success branch of main()
+    now = datetime(2026, 12, 9, tzinfo=timezone.utc)
+    if tm.send_discord("https://example.invalid/hook", "x"):
+        tm.record_perf_notes(["a"], tmp_path, now)
+    assert tm.perf_notes_sent_today(tmp_path, now)
+
+
 def test_perf_notes_default_dir_is_kb_trade_logs():
     now = datetime(2026, 12, 9, tzinfo=timezone.utc)
     p = tm.perf_notes_path(None, now)

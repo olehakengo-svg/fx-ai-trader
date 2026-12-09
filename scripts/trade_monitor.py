@@ -591,7 +591,11 @@ def diagnose_with_llm(issues: list[str], status: dict, logs: dict) -> str:
         return f"（診断API失敗: {e}）"
 
 
-def send_discord(webhook_url: str, message: str) -> None:
+def send_discord(webhook_url: str, message: str) -> bool:
+    """Discord webhook へ送る。全 chunk が届いたときだけ True (PR #410 Codex P2:
+    perf 通知の UTC 日 1 回マーカーは配送成功時にだけ記録する — 失敗を
+    「送った」と記録すると同日の残り run が全て skip になる)。"""
+    ok = True
     chunks: list[str] = []
     buf = ""
     for line in message.splitlines(keepends=True):
@@ -616,7 +620,9 @@ def send_discord(webhook_url: str, message: str) -> None:
         try:
             urllib.request.urlopen(req, timeout=10)
         except Exception as e:
+            ok = False
             print(f"  ⚠️  Discord送信失敗: {e}", file=sys.stderr)
+    return ok
 
 
 def save_to_kb(issues: list[str], diagnosis: str) -> None:
@@ -676,9 +682,16 @@ def main() -> int:
                 f"📊 **戦略パフォーマンス [{now}]**\n\n"
                 + "\n".join(perf_notes[:10])
             )
-            send_discord(webhook, perf_msg)
-            rec = record_perf_notes(perf_notes)
-            print(f"📊 {len(perf_notes)}件の戦略通知 → Discord送信済み (記録: {rec.relative_to(ROOT)})")
+            if send_discord(webhook, perf_msg):
+                rec = record_perf_notes(perf_notes)
+                try:
+                    rec_txt = str(rec.relative_to(ROOT))
+                except ValueError:
+                    rec_txt = str(rec)
+                print(f"📊 {len(perf_notes)}件の戦略通知 → Discord送信済み (記録: {rec_txt})")
+            else:
+                # 配送失敗はマーカーを書かない → 同日の次 run が再送する
+                print(f"📊 {len(perf_notes)}件の戦略通知 → Discord送信失敗 (マーカー未記録、次 run が再送)")
         else:
             for p in perf_notes:
                 print(p)
