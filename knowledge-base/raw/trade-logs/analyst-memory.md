@@ -6883,6 +6883,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - `shadow_tracking`: 15件（Shadow取引として処理）
 - `shadow_tracking(shadow_emit_no_lot)`: 3件（Lot未設定）
 
+### 2026-12-09 (Post-Tokyo Report)
+| PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- 東京セッションN=0。統計的判断の最低ライン（N≥10）に到達していない
+- `r2_shadow_demoted_cell` によるブロックはシャドウティア降格済みセルの正当なフィルタリング
+- DD防御 **0.2x Lot Mult / Defensive ON** が発動中（DD 10.00%、実額 ¥35,922）
+- 現在の抑制状態でパラメータを調整しても、N蓄積が進まない限り判断根拠が生まれない
+### 推奨戦略配分
+**NO ACTION推奨**
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
