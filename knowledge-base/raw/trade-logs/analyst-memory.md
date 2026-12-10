@@ -6919,6 +6919,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 **NO ACTION推奨**
 | 推奨根拠 |
 
+### 2026-12-10 (Pre-Tokyo Briefing)
+前日（2026-12-09）はトレード**ゼロ**。PnL = ¥0、WR = N/A。
+| Strategy | Pair | N | WR% | EV | PnL |
+- EUR/GBP系は**ドル安トレンド（TRENDING_DOWN）が継続**。EUR_USDとGBP_USDの傾きが-0.007台で同調しており、**方向性リスクが集中**している。同方向ポジションが同時に積まれた場合の相関リスクに注意。
+- JPY絡みペア（EUR_JPY / GBP_JPY / USD_JPY）は全てRANGING。日本時間はRANGING深化の可能性が高く、ブレイクアウト系戦略には逆風。
+- **東京時間（09:00〜15:00）**: USD_JPY RANGING継続が予想される。rnb_usdjpy のno_signal継続に注意。
+- **ロンドンオープン（17:00〜）**: EUR/GBP系のTRENDING_DOWNが加速するか、反発するかの分岐点。ATR%ile 57%は「高くも低くもない」水準 — ボラティリティの急拡大リスクは限定的だが、レジーム転換の兆候を監視。
+- **NY時間（22:00〜）**: GBP_USD・EUR_USDの方向性が確定しやすい。hedge_blockの再発頻度を記録。
+- EUR_USD / GBP_USD が TRENDING_DOWN → RANGING に転換した場合、daytrade系のシグナルパターンが変化し、`order_bar_dedup`の発生頻度が変わる可能性。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
