@@ -4,3 +4,4 @@
 {"day": "2026-12-04", "rule": "(X,Y)=(2.0,0.25%)", "grade": "alert(yfinance-1h-utc-day)", "status": "evaluated", "co_ret_pct": -0.1361, "range": 0.799, "med20_range": 0.7465, "range_ratio": 1.07, "n_bars": 22, "candidate": false}
 {"day": "2026-12-07", "rule": "(X,Y)=(2.0,0.25%)", "grade": "alert(yfinance-1h-utc-day)", "status": "evaluated", "co_ret_pct": -0.2464, "range": 0.776, "med20_range": 0.7465, "range_ratio": 1.04, "n_bars": 24, "candidate": false}
 {"day": "2026-12-08", "rule": "(X,Y)=(2.0,0.25%)", "grade": "alert(yfinance-1h-utc-day)", "status": "evaluated", "co_ret_pct": 0.262, "range": 0.71, "med20_range": 0.764, "range_ratio": 0.929, "n_bars": 24, "candidate": false}
+{"day": "2026-12-09", "rule": "(X,Y)=(2.0,0.25%)", "grade": "alert(yfinance-1h-utc-day)", "status": "evaluated", "co_ret_pct": 0.2171, "range": 0.956, "med20_range": 0.7465, "range_ratio": 1.281, "n_bars": 24, "candidate": false}
