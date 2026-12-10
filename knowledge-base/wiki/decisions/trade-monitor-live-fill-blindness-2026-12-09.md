@@ -41,6 +41,7 @@
 
 - registry `trade-monitor-freshness-relay-postfix-readout` (期日 12-11): 修理後 run で (a) LIVE fill 未再開なら `🔴 **LIVE 約定 stale** [SSOT:freshness_ui] — 最終 2026-11-30 20:02:41、市場オープン換算 >120h` が Actions log + `*-monitor.md` に出る (再開していれば SSOT level ok と alert 無しの一致で代替確認)、(b) `### 診断` 節なし、(c) `*-perf.md` は UTC 日 1 件以下。
 - alert の反復: stale が続く限り実起動 run 毎 (2.35/平日) に 🚨 + `*-monitor.md` 追記。runner は stateless で遷移検知は持たない — 反復は「鳴った実績」として検出器評価の材料 ([[trade-monitor-block-counts-vacuous-2026-12-08]] §5 の共通則)。
+- 2026-12-10 追記: readout 1/2 run ✅ — merge 後 1 run 目 48361657908 (12-09 17:26Z) で `🔴 **LIVE 約定 stale** [SSOT:freshness_ui] — 最終 2026-11-30 20:02:41、市場オープン換算 165.4h > 閾値 120時間` (Actions log + `raw/trade-logs/2026-12-09-monitor.md`)、`### 診断` 節なし、`2026-12-09-perf.md` 0 件。2 run 目は 12-11 run が読む。残課題のうち `check_open_positions` の shadow 混入は同日 PR で修理 ([[live-silence-decomposition-agg-kelly-gate-2026-12-10]] §4)。
 - 残課題 (本 PR 外): `check_open_positions` は `status.open_trades` の shadow を含めて含み益を通知する (同族、shadow 混入) / `diagnose_with_llm` の raw status → LLM 型は他 issue で alert が出れば再発 / perf 通知の内容 estimand (静的 16 行) / schedule 間引き (21%) は GitHub 側の性質で、読み手の分母は常に `gh run list` の実起動で取る。
 - 同族 (SSOT を読まない消費者): [[dd-ledger-broker-close-booking-r3-2026-11-04]] (lot lever の消費者が台帳を読まない) / 本件 (monitor が鮮度 SSOT を読まない)。共通則: **SSOT を作ったら、既存の全消費者が SSOT を読んでいるかを grep で棚卸しする** (作った側の意図は消費者に伝播しない)。
 
