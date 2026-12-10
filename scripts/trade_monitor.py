@@ -373,43 +373,42 @@ def check_strategy_performance() -> list[str]:
 
 
 def check_open_positions(status: dict) -> list[str]:
-    """v8.9: オープンポジションの含み益/含み損を監視。
-    大幅な含み益が放置されている場合に通知。24時間監視の価値はここ。"""
+    """v8.9: オープンポジションの含み益/含み損を監視 — **LIVE 建玉のみ**。
+
+    2026-12-10 (rule:R3、[[trade-monitor-live-fill-blindness-2026-12-09]] §5 同族):
+    旧実装は `status.open_trades` の shadow 行 (is_shadow=1 = OANDA 未送信、
+    実口座の損益ゼロ) を含めて `unrealized_pips` を合計し、shadow の含み益で
+    昇格を促す文言 (旧: PAIR_PROMOTED 追加を検討) を出していた。含み益/損の estimand は
+    実口座に存在する建玉 (is_shadow=0) の合計だけ。shadow は件数のみ併記し
+    判断材料にしない (昇格は Rule 1 の pre-reg 手続きで、monitor の仕事ではない)。
+    open live 0 の窓では shadow が何本あっても沈黙する。
+    """
     notifications = []
-    open_trades = status.get("open_trades", [])
-    if not open_trades:
+    open_trades = status.get("open_trades", []) or []
+    live_trades = [t for t in open_trades if not t.get("is_shadow", 0)]
+    shadow_count = len(open_trades) - len(live_trades)
+    if not live_trades:
         return []
 
-    total_unreal = sum(t.get("unrealized_pips", 0) or 0 for t in open_trades)
+    total_unreal = sum(t.get("unrealized_pips", 0) or 0 for t in live_trades)
 
-    # 大幅含み益通知 (合計+20pip以上)
+    # 大幅含み益通知 (LIVE 合計 +20pip 以上)
     if total_unreal > 20:
-        top = sorted(open_trades, key=lambda x: -(x.get("unrealized_pips", 0) or 0))[:3]
+        top = sorted(live_trades, key=lambda x: -(x.get("unrealized_pips", 0) or 0))[:3]
         detail = " | ".join(
             f"{t.get('entry_type','?')}×{t.get('instrument','?')} {t.get('unrealized_pips',0):+.1f}pip"
             for t in top
         )
-        shadow_count = sum(1 for t in open_trades if t.get("is_shadow", 0))
-        live_count = len(open_trades) - shadow_count
         notifications.append(
-            f"💰 **含み益+{total_unreal:.1f}pip** ({len(open_trades)}ポジション, "
-            f"LIVE={live_count} Shadow={shadow_count}) | Top: {detail}"
+            f"💰 **LIVE 含み益+{total_unreal:.1f}pip** ({len(live_trades)} LIVE 建玉, "
+            f"shadow {shadow_count} 本は集計外) | Top: {detail}"
         )
-        # shadowで含み益が大きい場合は特別警告
-        shadow_profit = sum(
-            (t.get("unrealized_pips", 0) or 0)
-            for t in open_trades if t.get("is_shadow", 0) and (t.get("unrealized_pips", 0) or 0) > 0
-        )
-        if shadow_profit > 10:
-            notifications.append(
-                f"⚠️ **Shadow含み益+{shadow_profit:.1f}pip — OANDAに送信されていない**"
-                f" → PAIR_PROMOTED追加を検討"
-            )
 
-    # 大幅含み損通知 (合計-30pip以下)
+    # 大幅含み損通知 (LIVE 合計 -30pip 以下)
     if total_unreal < -30:
         notifications.append(
-            f"🔴 **含み損{total_unreal:.1f}pip** ({len(open_trades)}ポジション) → ポジション確認推奨"
+            f"🔴 **LIVE 含み損{total_unreal:.1f}pip** ({len(live_trades)} LIVE 建玉, "
+            f"shadow {shadow_count} 本は集計外) → ポジション確認推奨"
         )
 
     return notifications

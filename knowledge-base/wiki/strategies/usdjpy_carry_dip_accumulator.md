@@ -9,6 +9,8 @@
 > ⚠️ **2026-07-02 zero-fire 診断 (解消済み、記録として保持)**: 06-12 LIVE enable 以降 fill 0 の根本原因は **CEILING=159.5 が市場 (161-162.8) に取り残されたこと**。06-03 以降の RSI dip cross 22 回が全て ceiling block、emit 自体ゼロ。thesis の「155-160.7 レンジ」仮定が (一時) 失効。QUALBAR logging (T7) 実装済み。
 > 詳細: [[zero-fire-diagnosis-carrydip-vix-2026-07-02]] / [[carry-dip-ceiling-reeval-2026-07-02]] (当時の推奨 "hold" が結果的に正解 — 壁を動かさなかったので市場復帰と同時に再武装した)
 
+## ⚪ 2026-12-10 更新 (autopilot 07:0xZ): **11-30 20:02Z fill (+2.0p、N 22 live 行 / window 09-17〜) 以降 demo 行 0 本 = 9.4 日 — 1000u min-lot bypass セルとして唯一 cadence を持つ本セルの供給ゼロが LIVE 無約定 179h の供給側成分。cadence 2.0 本/週 (10-01〜、20 本 / 10 週) に対し Poisson P(0) ≈ 0.07〜0.15 でまだ異常でない。registry `carry-dip-supply-drought-watch` (12-17) が供給生存だけを読む (outcome 非読込)。gate 側 (5000u セル 27 件 agg_kelly 遮断) は [[live-silence-decomposition-agg-kelly-gate-2026-12-10]]**
+
 ## Live 実績 (post-cutoff 2026-04-08〜, is_shadow=0) — **2026-09-16 更新 (demo 側は 09-14 と bit-flat、broker 側を 11 fill 全数で掘り直した) / 2026-09-22 更新 (broker 実測行を 14/14 突合値に置換、[[carry-dip-broker-reconcile-2026-09-22]])** / **2026-09-25 更新 (N 14→16、#893195 / #893201 の 2 本 SL_HIT、[[2026-09-25]] 発見 1)**
 
 | 基準 | N | W/L/BE | WR (as reported) | decided WR | PnL | EV/trade |
