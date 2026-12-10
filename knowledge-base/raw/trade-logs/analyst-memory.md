@@ -6929,6 +6929,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - **NY時間（22:00〜）**: GBP_USD・EUR_USDの方向性が確定しやすい。hedge_blockの再発頻度を記録。
 - EUR_USD / GBP_USD が TRENDING_DOWN → RANGING に転換した場合、daytrade系のシグナルパターンが変化し、`order_bar_dedup`の発生頻度が変わる可能性。
 
+### 2026-12-10 (Pre-Tokyo Briefing)
+前日（2026-12-09）はトレードゼロ。Cutoff後全期間での有効データは `usdjpy_carry_dip_accumulator / USD_JPY` の **N=1、WR=100%、EV=+2.00、PnL=+2.0p** のみ。
+| Strategy | Pair | N | WR% | EV | PnL | 判定 |
+> **Sentinel N蓄積進捗**: 唯一の観測戦略で **N=1 / 目標N=30 → 残り29件**。昇格基準（N≥30 & EV≥1.0）到達まで遠く、現時点では「データなし」扱い。
+- `r2_shadow_demoted_cell` の降格セル状況を次回レポートで追跡し、**降格セルの復活タイミング**を確認する
+- N蓄積が進まない限り戦略評価が不可能な状態。現在の市場条件下でシグナル生成が抑制されているか、降格ロジックが過剰遮断しているかの切り分けが必要
+- EUR系・GBP系は**ダウントレンド**（SMA20 slope マイナス）。Scalp Short戦略に地合いは合っているが、`r2_shadow_demoted_cell`による大量ブロックが実際の約定を阻害している。
+- JPY系は**レンジ**。USD_JPY ATR=47%ile は相対的に低ボラ環境で、DT・rnb系にとってはシグナル発生条件が厳しい。
+- **全ペアでATR%ileが47-57%**：極端な高/低ボラでなく中程度。特定戦略に致命的な環境ではないが、ランジング+低ATRの組み合わせはDT系のブレークアウト条件を満たしにくい。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
