@@ -78,3 +78,4 @@ date,nav_jpy,burn_per_day_jpy,days_to_floor,floor_date_est,method,burn_fit_per_d
 2026-12-07,270599,62.7,137,2027-04-23,decomposed,50.2,171,68.3,-5.6,"nav_delta:2026-11-16->2026-12-07:21d,keeper_rt_in_window=15,transfers_jpy=+0,n_transfers=0",2026-12-07T18:52:52.001013+00:00
 2026-12-08,270359,62.9,132,2027-04-19,decomposed,50.4,165,68.3,-5.4,"nav_delta:2026-11-16->2026-12-08:22d,keeper_rt_in_window=18,transfers_jpy=+0,n_transfers=0",2026-12-08T17:55:55.645679+00:00
 2026-12-09,270129,62.7,129,2027-04-17,decomposed,51.0,159,68.3,-5.6,"nav_delta:2026-11-16->2026-12-09:23d,keeper_rt_in_window=21,transfers_jpy=+0,n_transfers=0",2026-12-09T20:19:58.286367+00:00
+2026-12-10,269889,63.0,125,2027-04-14,decomposed,51.0,154,68.3,-5.4,"nav_delta:2026-11-16->2026-12-10:24d,keeper_rt_in_window=24,transfers_jpy=+0,n_transfers=0",2026-12-10T06:00:48.298693+00:00

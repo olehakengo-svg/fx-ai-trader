@@ -6913,6 +6913,12 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - **最も成績が良かった戦略**: なし
 - **最も成績が悪かった戦略**: なし
 
+### 2026-12-10 (Post-Tokyo Report)
+| PnL | ¥0 |
+### 推奨戦略配分
+**NO ACTION推奨**
+| 推奨根拠 |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
