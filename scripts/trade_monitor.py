@@ -240,6 +240,40 @@ def split_llm_issues(issues: list[str]) -> list[str]:
 # run 毎 (平日 2〜3 run/日) に Discord へ流れるようになった。送った内容は
 # raw/trade-logs/<date>-perf.md に残し (workflow が commit する)、同 UTC 日に
 # ファイルがあれば送らない。内容そのものの estimand は本修理の外。
+#
+# ── perf 通知の母集団 (2026-12-11 rule:R3) ──
+# 「静的 16 行」の正体: /api/demo/factors の default date_from は Fidelity Cutoff
+# (2026-04-08) で、8 ヶ月の全期間累積を毎 run 読んでいた (lesson-all-time-vs-
+# post-cutoff-confusion の再演。/api/demo/stats は 2026-04-22 に同 lesson で
+# default を max(cutoff, now−30d) にしている)。累積セルは 1 日では動かないので
+# 通知も動かない = 検出器として情報量ゼロ。加えて (i) Pattern 5 は
+# include_shadow=1 (live+shadow の pool) を「Shadow復帰候補」と読み、12-11 実測
+# では LIVE セル carry_dip×USD_JPY (clean live N=36) が「PROMOTE検討」として
+# 鳴っていた — 設計 (analyses/auto-improvement-pipeline.md: is_shadow=1 のみ、
+# 実装先 alpha_scan.py) から逸脱した分類バグ。shadow セルの verdict は
+# r2-alert-scheduled.yml (R2 demote gate) が担い、昇格は Rule 1 手続きなので
+# 本 tool から Pattern 5 を外す。(ii) Pattern 1/4 (MFE) は
+# /api/demo/trades?limit=100 = 単一エンジン化 (10-04) 以降 shadow 58 行/日の
+# 直近 ~2 日分で、is_shadow=0 ∧ LOSS は構造的にほぼ 0 行 = 死んだ検出器。
+# (iii) except: pass で取得失敗が「通知 0 件」に折り畳まれていた (12-06 同族)。
+#
+# 修理: 母集団 = roadmap v2.3 KPI と同じ 30d rolling (date_from を全 fetch に
+# 渡す、window は PERF_WINDOW_DAYS で宣言)、Pattern 1/4 は date_from 付き
+# closed 行から is_shadow=0 ∧ oanda_trade_id 非空 で数える、Pattern 5 削除、
+# 取得失敗は stdout に印字して空を返す。閾値 (EV / Kelly / N / 率) は不変。
+# ⚠️ 限界: factors endpoint は dedup_violation を除外しない (KPI 定義との差、
+# 要 app.py = 本修理の外)。12-11 実測: 30d clean live = carry_dip×USD_JPY 3 行
+# のみ → 修理後の通知は 0 件 (= 窓内に報告する実績が無い、が正しい答え)。
+PERF_WINDOW_DAYS = 30
+PERF_TRADES_LIMIT = 5000  # 30d の shadow 込み closed 行 (~58/日 × 30 ≈ 1,750) を切らない
+
+
+def perf_window_from(now: datetime | None = None) -> str:
+    """perf 通知の母集団の開始日 (YYYY-MM-DD、UTC、now − PERF_WINDOW_DAYS)."""
+    now = now or datetime.now(timezone.utc)
+    return (now - timedelta(days=PERF_WINDOW_DAYS)).strftime("%Y-%m-%d")
+
+
 def perf_notes_path(kb_dir: Path | None = None, now: datetime | None = None) -> Path:
     kb_dir = kb_dir or (ROOT / "knowledge-base" / "raw" / "trade-logs")
     now = now or datetime.now(timezone.utc)
@@ -264,22 +298,30 @@ def record_perf_notes(notes: list[str], kb_dir: Path | None = None,
     return path
 
 
-def check_strategy_performance() -> list[str]:
-    """v8.9: 自動改善パイプライン — 5パターンの問題を人間の指摘なしで検知。
+def check_strategy_performance(now: datetime | None = None) -> list[str]:
+    """v8.9: 自動改善パイプライン — 人間の指摘なしで問題を検知。
     auto-improvement-pipeline.md の設計に基づく実装。
 
     Pattern 1: TPが遠すぎて利確できない (MFE到達率)
     Pattern 2: 特定時間帯で全敗
     Pattern 3: Quick Harvest適用済みなのにWR<30%
     Pattern 4: MFE=0即死 (エントリー方向の問題)
-    Pattern 5: Shadowデータから正EV浮上 (復帰候補)
     + 好調/毒性の基本検知
+
+    2026-12-11 (rule:R3): 母集団 = 直近 PERF_WINDOW_DAYS 日 (date_from) の
+    LIVE 行。Pattern 5 (Shadow復帰候補) は pool を shadow と誤読していたため
+    削除 (設計上の実装先は alpha_scan.py、verdict は R2 alert 系列)。
+    取得失敗は黙らず stdout に印字する。
     """
     notifications = []
+    date_from = perf_window_from(now)
     try:
-        # ── 基本: 戦略×ペア別EV追跡 ──
-        d = fetch_json(f"{FACTORS_URL}?factors=strategy,instrument&min_n=5")
+        # ── 基本: 戦略×ペア別EV追跡 (LIVE のみ、30d rolling) ──
+        d = fetch_json(f"{FACTORS_URL}?factors=strategy,instrument&min_n=5"
+                       f"&date_from={date_from}")
         cells = d.get("cells", [])
+        print(f"perf: window_from={date_from} live_n={d.get('total_n', '?')} "
+              f"cells(min_n=5)={len(cells)}")
         for c in cells:
             strat, inst = c.get("strategy", "?"), c.get("instrument", "?")
             n, wr, ev, kelly, pnl = (c.get("n", 0), c.get("wr", 0),
@@ -301,8 +343,9 @@ def check_strategy_performance() -> list[str]:
                     f"→ SL/TP/方向の根本見直し or FORCE_DEMOTED検討"
                 )
 
-        # ── Pattern 2: 時間帯×戦略で全敗検知 ──
-        d2 = fetch_json(f"{FACTORS_URL}?factors=strategy,hour&min_n=5")
+        # ── Pattern 2: 時間帯×戦略で全敗検知 (LIVE のみ、30d rolling) ──
+        d2 = fetch_json(f"{FACTORS_URL}?factors=strategy,hour&min_n=5"
+                        f"&date_from={date_from}")
         for c in d2.get("cells", []):
             strat, hour = c.get("strategy", "?"), c.get("hour", "?")
             n, ev, pnl = c.get("n", 0), c.get("ev", 0), c.get("pnl", 0)
@@ -316,14 +359,17 @@ def check_strategy_performance() -> list[str]:
                     f"PnL={pnl:+.1f}pip → 時間帯ブロック検討"
                 )
 
-        # ── Pattern 1 & 4: MFE分析 (トレード個別データから) ──
-        trades_d = fetch_json(TRADES_URL)
+        # ── Pattern 1 & 4: MFE分析 (30d の closed 行、LIVE = is_shadow=0 ∧ oanda_trade_id 非空) ──
+        trades_d = fetch_json(f"{TRADES_URL.split('?')[0]}?status=closed"
+                              f"&date_from={date_from}&limit={PERF_TRADES_LIMIT}")
         trade_list = trades_d.get("trades", [])
         from collections import defaultdict
         strat_mfe = defaultdict(lambda: {"total_loss": 0, "mfe_zero": 0,
                                           "tp_miss": 0, "has_mfe": 0})
         for t in trade_list:
-            if t.get("is_shadow", 0) or t.get("outcome") != "LOSS":
+            if t.get("is_shadow", 0) or not (t.get("oanda_trade_id") or ""):
+                continue
+            if t.get("outcome") != "LOSS":
                 continue
             et = t.get("entry_type", "?")
             mfe = t.get("mafe_favorable_pips", 0) or 0
@@ -356,19 +402,9 @@ def check_strategy_performance() -> list[str]:
                         f"MFE>2pipなのにLOSS → TP縮小 or QH強化を検討"
                     )
 
-        # ── Pattern 5: Shadow正EV浮上 (復帰候補) ──
-        d5 = fetch_json(f"{FACTORS_URL}?factors=strategy,instrument&min_n=10&include_shadow=1")
-        for c in d5.get("cells", []):
-            strat, inst = c.get("strategy", "?"), c.get("instrument", "?")
-            n, ev, kelly = c.get("n", 0), c.get("ev", 0), c.get("kelly", 0)
-            if n >= 20 and ev > 0.5 and kelly > 10:
-                notifications.append(
-                    f"🔄 **{strat}×{inst} Shadow復帰候補** — N={n} EV={ev:+.2f} "
-                    f"Kelly={kelly:+.1f}% → PROMOTE検討"
-                )
-
-    except Exception:
-        pass
+    except Exception as e:  # 取得失敗を「通知 0 件」に畳まない (2026-12-06 同族)
+        print(f"⚠️ perf: 取得失敗 ({type(e).__name__}: {e}) — 通知は評価していない")
+        return []
     return notifications
 
 
