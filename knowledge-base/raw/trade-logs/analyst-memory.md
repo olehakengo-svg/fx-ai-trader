@@ -6969,6 +6969,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - **`no_signal`**（376件）はrnb_usdjpy専用。レンジ相場でシグナル条件を満たさない
 - `r2_shadow_demoted_cell`ブロックの深刻度を引き続き監視。現状はシャドウ実績が不足しており、降格状態が自己持続している可能性を念頭に置く
 
+### 2026-12-11 (Pre-Tokyo Briefing)
+| PnL合計（Cutoff後） | データなし（トレード 0） |
+| 全体WR | — |
+| 戦略 | N | WR | EV | ステータス |
+> 昇格基準（N≥30 & EV≥1.0）・降格基準（N≥30 & EV<-0.5）いずれも評価不能。
+- **`r2_shadow_demoted_cell`** が Scalp系・daytrade_1h系を横断して最大ブロック要因。Shadow評価で降格されたセルが多数存在し、ライブシグナルへの到達を系統的に遮断している。これはシステムの学習機能が「取引しない」判断を積み上げている状態。
+- **`order_bar_dedup`** は GBP 系（eurgbp 202、gbpjpy 182）に集中。同一バーでの重複シグナルが多発しており、GBP系ボラティリティ構造との相性問題を示唆。
+- **`no_signal`** (rnb_usdjpy: 602件) はロジック的に条件不成立。USD_JPY RANGING レジーム（ATR%ile 43%）下でrnb戦略の条件が全く整っていない。
+- EUR/GBP系がTRENDING_DOWN、JPY系がRANGINGという二極構造。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
