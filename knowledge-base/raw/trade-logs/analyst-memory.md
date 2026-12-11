@@ -6949,6 +6949,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - score_gate・order_bar_dedupによる重複・低品質シグナルの排除は正常に機能している
 - storm_guard登録建玉ゼロ＝嵐防御は過剰発動してい
 
+### 2026-12-11 (Post-Tokyo Report)
+| セッション内 PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- Fidelity Cutoff（2026-04-08）以降の **N = 0（本セッション）**、調整の統計的根拠なし
+- ブロック理由はいずれもシステム設計通りの動作（demoted_cell / spread_wide / kelly<0）
+- DD防御 **0.2x (defensive mode)** 発動中 — 現時点でシステムがリスク絞り込みを正しく実行している
+### 推奨戦略配分
+**NO ACTION 推奨**
+| 推奨理由 | 詳細 |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
