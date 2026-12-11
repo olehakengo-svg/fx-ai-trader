@@ -6979,6 +6979,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - **`no_signal`** (rnb_usdjpy: 602件) はロジック的に条件不成立。USD_JPY RANGING レジーム（ATR%ile 43%）下でrnb戦略の条件が全く整っていない。
 - EUR/GBP系がTRENDING_DOWN、JPY系がRANGINGという二極構造。
 
+### 2026-12-11 (Pre-Tokyo Briefing)
+| PnL合計（Cutoff後） | データなし（トレード 0） |
+| 全体WR | — |
+| 戦略 | N | WR | EV | 判定 |
+- `r2_shadow_demoted_cell`が5戦略で計2,550件超：R2セルの昇格状況の確認が最優先。現在のペア×戦略セルのどれがLive-eligibleになっているか把握する
+- `order_bar_dedup`で1,000件超：シグナルは生きているが同一バー内で消費されている。`daytrade_eurgbp`（399件）・`daytrade_gbpjpy`（199件）・`daytrade_gbpusd`（177件）が特に高頻度
+- `rnb_usdjpy:no_signal`（1,507件）：USD_JPYがRANGINGレジームである現状と整合的。趨勢系シグナルが出にくい環境
+- **5通貨ペア中4がRANGING or TRENDING_DOWN**：順張りモメンタム戦略（DT系）のシグナル品質が低下しやすい環境
+- **EUR_USD（VOLATILE, 61%ile）**：スプレッド拡大局面。Scalp系はspread_guardにかかる確率が上昇
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
