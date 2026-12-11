@@ -298,6 +298,18 @@ def record_perf_notes(notes: list[str], kb_dir: Path | None = None,
     return path
 
 
+def _perf_fetch(url: str) -> dict:
+    """perf 用 fetch — fetch_json は例外を {"_fetch_error": …} に畳むので、
+    ここで取り出して raise する (PR #414 Codex P2: 畳んだままだと失敗が
+    「空の窓」に見える)。"""
+    d = fetch_json(url)
+    if not isinstance(d, dict):
+        raise RuntimeError(f"non-dict payload from {url}")
+    if d.get("_fetch_error"):
+        raise RuntimeError(f"{d['_fetch_error']} ({url})")
+    return d
+
+
 def check_strategy_performance(now: datetime | None = None) -> list[str]:
     """v8.9: 自動改善パイプライン — 人間の指摘なしで問題を検知。
     auto-improvement-pipeline.md の設計に基づく実装。
@@ -317,7 +329,7 @@ def check_strategy_performance(now: datetime | None = None) -> list[str]:
     date_from = perf_window_from(now)
     try:
         # ── 基本: 戦略×ペア別EV追跡 (LIVE のみ、30d rolling) ──
-        d = fetch_json(f"{FACTORS_URL}?factors=strategy,instrument&min_n=5"
+        d = _perf_fetch(f"{FACTORS_URL}?factors=strategy,instrument&min_n=5"
                        f"&date_from={date_from}")
         cells = d.get("cells", [])
         print(f"perf: window_from={date_from} live_n={d.get('total_n', '?')} "
@@ -344,7 +356,7 @@ def check_strategy_performance(now: datetime | None = None) -> list[str]:
                 )
 
         # ── Pattern 2: 時間帯×戦略で全敗検知 (LIVE のみ、30d rolling) ──
-        d2 = fetch_json(f"{FACTORS_URL}?factors=strategy,hour&min_n=5"
+        d2 = _perf_fetch(f"{FACTORS_URL}?factors=strategy,hour&min_n=5"
                         f"&date_from={date_from}")
         for c in d2.get("cells", []):
             strat, hour = c.get("strategy", "?"), c.get("hour", "?")
@@ -360,7 +372,7 @@ def check_strategy_performance(now: datetime | None = None) -> list[str]:
                 )
 
         # ── Pattern 1 & 4: MFE分析 (30d の closed 行、LIVE = is_shadow=0 ∧ oanda_trade_id 非空) ──
-        trades_d = fetch_json(f"{TRADES_URL.split('?')[0]}?status=closed"
+        trades_d = _perf_fetch(f"{TRADES_URL.split('?')[0]}?status=closed"
                               f"&date_from={date_from}&limit={PERF_TRADES_LIMIT}")
         trade_list = trades_d.get("trades", [])
         from collections import defaultdict

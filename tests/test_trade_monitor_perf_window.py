@@ -21,7 +21,8 @@ Pins:
   (4) Pattern 1/4 count only is_shadow=0 ∧ oanda_trade_id non-empty rows:
       shadow LOSS rows with MFE=0 never produce 即死率; the trades fetch is
       status=closed with the window and a limit that does not truncate 30d;
-  (5) a fetch failure prints a marker and returns [] (not silently empty);
+  (5) a fetch failure (fetch_json's {"_fetch_error": …} payload, on the
+      first or a later fetch) prints a marker and returns [] (not silently empty);
   (6) the 2026-12-11 production shape (30d live = 3 carry_dip rows, factors
       cells empty) yields 0 notifications and prints the window population.
 """
@@ -116,14 +117,30 @@ def test_mfe_pattern4_fires_on_live_rows_only(monkeypatch):
     assert len(notes) == 1 and "wick_reversal 即死率100%" in notes[0]
 
 
-# (5) fetch failure is loud, not an empty list in disguise
-def test_fetch_failure_prints_marker_and_returns_empty(monkeypatch, capsys):
-    def boom(url, timeout=15):
-        raise RuntimeError("HTTP 502")
-    monkeypatch.setattr(tm, "fetch_json", boom)
+# (5) fetch failure is loud, not an empty list in disguise.
+# fetch_json never raises: it folds errors into {"_fetch_error": …} (PR #414
+# Codex P2), so the pin feeds the real helper's error payload, not an exception.
+def test_fetch_failure_payload_prints_marker_and_returns_empty(monkeypatch, capsys):
+    monkeypatch.setattr(tm, "fetch_json",
+                        lambda url, timeout=15: {"_fetch_error": "HTTP Error 502: Bad Gateway"})
     assert tm.check_strategy_performance(now=NOW) == []
     out = capsys.readouterr().out
-    assert "perf: 取得失敗" in out and "RuntimeError" in out
+    assert "perf: 取得失敗" in out and "HTTP Error 502" in out
+    assert "perf: window_from=" not in out  # a failed window is never printed as a quiet one
+
+
+def test_fetch_failure_on_later_fetch_is_also_loud(monkeypatch, capsys):
+    calls: list[str] = []
+    ok = {"cells": [], "total_n": 3}
+    def fetch(url, timeout=15):
+        calls.append(url)
+        if "status=closed" in url:
+            return {"_fetch_error": "timed out"}
+        return ok
+    monkeypatch.setattr(tm, "fetch_json", fetch)
+    assert tm.check_strategy_performance(now=NOW) == []
+    out = capsys.readouterr().out
+    assert "perf: 取得失敗" in out and "timed out" in out
 
 
 # (6) production shape 2026-12-11: 30d live = 3 carry_dip rows → 0 notes, population printed

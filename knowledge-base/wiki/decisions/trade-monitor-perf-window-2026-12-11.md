@@ -28,6 +28,11 @@ v8.9 の「戦略パフォーマンス通知」(`check_strategy_performance`、�
 - 修理後 (同時刻): `perf: window_from=2026-11-11 live_n=3 cells(min_n=5)=0` → **0 件**。30d の clean live は carry_dip×USD_JPY 3 行 (WIN 2 / LOSS 1) のみ = 報告すべき実績が窓内に無い、が正しい答え。
 - pin `tests/test_trade_monitor_perf_window.py` 7 本: 全 fetch に date_from / pool セルが Shadow復帰候補にならない (旧 code の counterfactual) / LIVE セル規則は不変 (好調が鳴る) / MFE は shadow 行・未送信行を数えない + limit が 30d を切らない / LIVE 行だけで Pattern 4 が鳴る / 取得失敗は印字 + 空 / 12-11 本番形状 (3 行) で静か + 母集団印字。monitor 系 4 ファイル 37 passed。
 
+## 2b. Codex P2 (PR #414、1 巡目) 反映
+
+- 指摘: `fetch_json` は例外を `{"_fetch_error": …}` に畳んで返すため、新設の `except` 節は到達不能で、endpoint 失敗は「空の窓」(`live_n=? cells=0`) として印字されていた。pin (5) も mock が raise する形で実ヘルパーの契約を踏んでいなかった。
+- 対応: `_perf_fetch(url)` を挟み `_fetch_error` / 非 dict を raise、perf の全 fetch を経由。pin (5) を実 payload 型に書き直し、後続 fetch の失敗も鳴る pin を追加 (8 本)。本番 negative control (存在しない endpoint) = `⚠️ perf: 取得失敗 (RuntimeError: HTTP Error 404 …)` / `perf: window_from=` 行なし、positive control は不変。
+
 ## 3. 読み手
 
 registry `trade-monitor-perf-window-postfix-readout` (期日 12-15): 修理 PR merge 後の trade-monitor run の Actions log に (a) `perf: window_from=<merge 日−30d 前後> live_n=N cells(min_n=5)=K` が出る、(b) `📊 16件の戦略通知` が出ない (件数が 16 でない、または 0 件 → 📊 行なし)、(c) `perf: 取得失敗` が出ない。2 run で resolve。
