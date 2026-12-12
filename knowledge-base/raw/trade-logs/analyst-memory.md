@@ -6999,6 +6999,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - DD防御が**0.2x Lot Mult・Defensive ON**で発動中（DD 10.00%、¥35,922）。この状態での戦略パラメータ拡張は禁忌。
 - OANDA転送率0%（SENT=0、SKIP=50）。全トレードがデモ止まりであり、本番への影響もない。
 
+### 2026-12-12 (Pre-Tokyo Briefing)
+前日（2026-12-11）および Fidelity Cutoff（2026-04-08Z）以降の全期間において、**実行済みトレード = 0件**。PnL合計 = ¥0、WR = N/A。システムは稼働中だがシグナル生成からエントリーまでの全経路でトレードが発生していない。
+| 戦略 | N | WR | EV | 判定 |
+- **r2_shadow_demoted_cell（2,657件）**: Shadow段階でR2セルが降格判定を受け、本番へ昇格する前にブロック。これが最大の抑制要因。scalp系は実質的に「Shadow層に閉じ込められた状態」が継続している。
+- **order_bar_dedup（1,006件）**: 同一バーでの重複発注防止。daytrade_eurgbpが399件と突出 — シグナル自体は生成されているが、同一バー内での重複チェックで棄却。バー解像度とシグナル頻度の不整合が疑われる。
+- **rnb_usdjpy:no_signal（1,507件）**: 信号なし。USD_JPY の RANGING レジーム（ATR%ile 44%）とSMA20 Slope +0.00286の微弱上昇は、RnBにとって必ずしも不利ではないが、エントリー条件が満たされていない。
+- r2_shadow_demoted_cellの累積が継続する場合、Shadow層でのセル評価が全戦略のボトルネックになっている可能性を継続監視
+- daytrade_eurgbpの`order_bar_dedup`急増（399件）は、シグナルが実際には生成されている証拠 — `hedge_block`（86件）との組み合わせでEURGBPペアが構造的にダブルブロックされている状況
+| GBP_JPY | RANGING | 48% | −0.00330 | DT: 中立。Scalp: レンジ内なら機能するが低EV |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
