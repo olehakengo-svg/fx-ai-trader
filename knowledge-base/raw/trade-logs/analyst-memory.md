@@ -6989,6 +6989,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - **5通貨ペア中4がRANGING or TRENDING_DOWN**：順張りモメンタム戦略（DT系）のシグナル品質が低下しやすい環境
 - **EUR_USD（VOLATILE, 61%ile）**：スプレッド拡大局面。Scalp系はspread_guardにかかる確率が上昇
 
+### 2026-12-12 (Post-Tokyo Report)
+| PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- **`r2_shadow_demoted_cell`が全体の最大圧迫要因**。scalp系4モード（scalp、scalp_eur、scalp_5m_eur、scalp_5m_gbp）合計2,274件と突出しており、シャドウR2評価でセルが降格判定されたままトレードが通過できない状態が継続。
+- **`order_bar_dedup`**はdaytrade系で多発。同一バーへの重複注文抑制が機能しており、これ自体は正常動作だが高頻度での発火はシグナル重複を示唆。
+- **`rnb_usdjpy:no_signal`**はシグナル不発（レジームがRANGING、SMA20 Slope微増でR&Bトリガー未成立）が原因として合理的。
+- 東京セッションN=0。統計判断に必要なデータが存在しない（N<10は「データなし」扱い）。
+- DD防御が**0.2x Lot Mult・Defensive ON**で発動中（DD 10.00%、¥35,922）。この状態での戦略パラメータ拡張は禁忌。
+- OANDA転送率0%（SENT=0、SKIP=50）。全トレードがデモ止まりであり、本番への影響もない。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
