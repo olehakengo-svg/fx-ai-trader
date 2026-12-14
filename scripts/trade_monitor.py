@@ -53,6 +53,29 @@ NO_TRADE_WARN_HOURS = 4
 FRESHNESS_SSOT_TAG = "[SSOT:freshness_ui]"
 ALERT_FRESHNESS_LEVELS = frozenset({"stale", "unknown"})
 
+# ── OANDA heartbeat SSOT の relay (2026-12-14 rule:R3) ──
+# /api/demo/status.oanda.heartbeat (modules/oanda_bridge.OandaBridge.run_heartbeat、
+# SLTP-Checker から 60 秒毎に GET /v3/accounts/{id}) は status ∈ {ok / error /
+# inactive / unknown} と last_check / nav_at (最後に OK だった時刻 = NAV 採取時刻) /
+# error 文字列 / recent_errors を持つ。本 tool は 2026-12-14 まで `status.oanda` を
+# 一度も読んでいなかった: 2026-12-12 15:26Z に OANDA REST が全 endpoint
+# (account / summary / openTrades / pricing / candles) で HTTP 401
+# "Insufficient authorization to perform request." を返し始め (最終 OK 15:38:29Z)、
+# 以降 heartbeat が 60 秒毎に ERROR を刻み続けても、唯一の接続系検出器は
+# main_loop_alive / watchdog_alive / emergency_killed だけで、LIVE 転送口が
+# 物理的に死んだことを鳴らす経路が無かった (shadow 行は Massive/yfinance
+# fallback で流れ続けるので trade_row も ok)。
+# 詳細: knowledge-base/wiki/decisions/trade-monitor-oanda-heartbeat-blindness-2026-12-14.md
+#
+# 規律 (check_row_freshness と同型): SSOT の status をそのまま relay し、閾値を
+# この tool で発明しない (error は 1 回でも鳴らす — 復旧は user 専権 = トークン
+# 再発行で、autopilot が「何回連続なら本物」を決める立場にない)。最終 OK からの
+# 経過は壁時計で併記し「壁時計」と明示する (市場オープン換算は SSOT に無い)。
+# 401 型は決定論的に文字列一致で注記する — LLM 診断に推測させない。
+OANDA_SSOT_TAG = "[SSOT:oanda.heartbeat]"
+SSOT_TAG_PREFIX = "[SSOT:"
+OANDA_AUTH_ERROR_MARKER = "Insufficient authorization"
+
 # ── block_counts 異常検出 (2026-12-08 rule:R3 で再定義) ──
 # 旧定義「status.block_counts の値 > 200」は恒真だった: 計数器は再起動以来の
 # per-tick 累積 (app.py /api/demo/block-counts docstring: ~30s poll、最大 ~52x
@@ -229,9 +252,87 @@ def check_row_freshness(status: dict) -> list[str]:
     return issues
 
 
+def _hours_since(iso: str | None, now: datetime) -> float | None:
+    """ISO8601 (tz 付き/なし) → 現在までの壁時計時間 [h]。解釈できなければ None."""
+    if not iso:
+        return None
+    try:
+        t = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return round((now - t).total_seconds() / 3600.0, 1)
+
+
+def check_oanda_heartbeat(status: dict, now: datetime | None = None) -> list[str]:
+    """OANDA heartbeat SSOT (status.oanda.heartbeat) を relay する (2026-12-14 rule:R3).
+
+    status ∈ {ok} は何もしない。error / inactive / unknown は鳴らす。
+    status.oanda / heartbeat 自体が無い・壊れている場合も **沈黙させない**
+    (閾値はこの tool で発明しない = 版ずれ or bridge 未初期化を疑え)。
+    返す文字列には OANDA_SSOT_TAG を含め、split_llm_issues で LLM 診断から除外する。
+    401 ("Insufficient authorization") は文字列一致で「トークン/entitlement 失効 =
+    user 専権」と決定論的に注記する。
+    """
+    if status.get("_fetch_error"):
+        return []
+    now = now or datetime.now(timezone.utc)
+    oanda = status.get("oanda")
+    if not isinstance(oanda, dict) or not oanda:
+        state = "不在" if oanda is None else ("壊れている" if not isinstance(oanda, dict) else "空")
+        return [
+            f"⚠️ **OANDA SSOT が読めない** {OANDA_SSOT_TAG} — status.oanda が{state}"
+            " — 閾値をこの tool で発明しない (版ずれ / bridge 未初期化を疑う)"
+        ]
+    hb = oanda.get("heartbeat")
+    if not isinstance(hb, dict) or not hb:
+        state = "不在" if hb is None else ("壊れている" if not isinstance(hb, dict) else "空")
+        return [
+            f"⚠️ **OANDA heartbeat SSOT が読めない** {OANDA_SSOT_TAG} — "
+            f"status.oanda.heartbeat が{state}"
+        ]
+    st = str(hb.get("status") or "unknown")
+    if st == "ok":
+        return []
+    if st == "inactive":
+        return [
+            f"⚠️ **OANDA bridge INACTIVE** {OANDA_SSOT_TAG} — "
+            f"enabled={oanda.get('enabled')} configured={oanda.get('configured')} "
+            f"({str(hb.get('error') or '—')[:120]}) — LIVE 転送なし"
+        ]
+    last_ok = hb.get("nav_at")
+    age_h = _hours_since(last_ok, now)
+    age_txt = f"最終 OK {last_ok or '—'}" + (
+        f" (壁時計 {age_h:.1f}h 前)" if age_h is not None else ""
+    )
+    if st == "error":
+        err = str(hb.get("error") or "unknown")[:160]
+        n_recent = len(oanda.get("recent_errors") or [])
+        hint = ""
+        if OANDA_AUTH_ERROR_MARKER in err:
+            hint = (
+                " — HTTP 401 型 = トークン/entitlement 失効 (OANDA FAQ 1730: API 停止 → "
+                "トークン再発行は user 専権、autopilot は復旧不可。全 endpoint が 401 なら "
+                "LIVE 送信・SL/TP 同期・SVK・価格 fallback 以外が物理停止)"
+            )
+        return [
+            f"🔴 **OANDA heartbeat ERROR** {OANDA_SSOT_TAG} — {age_txt}、"
+            f"last_check {hb.get('last_check') or '—'}、error: {err}、"
+            f"recent_errors {n_recent} 件{hint}"
+        ]
+    return [
+        f"⚠️ **OANDA heartbeat unknown** {OANDA_SSOT_TAG} — 初回 check 前 "
+        f"(再起動直後なら次 run で ok に戻る)、last_check {hb.get('last_check') or '—'}、{age_txt}"
+    ]
+
+
 def split_llm_issues(issues: list[str]) -> list[str]:
-    """LLM 診断に渡す issue だけ残す — SSOT relay (決定論的に理由が印字済み) は除く."""
-    return [i for i in issues if FRESHNESS_SSOT_TAG not in i]
+    """LLM 診断に渡す issue だけ残す — SSOT relay (決定論的に理由が印字済み) は除く.
+
+    対象タグ = `[SSOT:` 接頭辞を持つ全て (freshness_ui / oanda.heartbeat / 今後の追加)。
+    """
+    return [i for i in issues if SSOT_TAG_PREFIX not in i]
 
 
 # ── 戦略パフォーマンス通知の UTC 日 1 回上限 (2026-12-09 rule:R3) ──
@@ -710,6 +811,7 @@ def main() -> int:
 
     issues: list[str] = []
     issues += check_system_health(status)
+    issues += check_oanda_heartbeat(status)  # 2026-12-14: OANDA heartbeat SSOT relay (401/ERROR/INACTIVE を鳴らす)
     issues += check_row_freshness(status)  # 2026-12-09: 鮮度 SSOT relay (LIVE 約定 stale を含む)
     issues += check_trade_activity(status, trades)
     issues += check_open_positions(status)  # v8.9: 含み益/損監視

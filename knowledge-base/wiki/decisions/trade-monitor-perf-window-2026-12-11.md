@@ -40,3 +40,4 @@ registry `trade-monitor-perf-window-postfix-readout` (期日 12-15): 修理 PR m
 ## 4. 共通則 (同族 4 件目)
 
 **通知の母集団に窓が無ければ、その通知は時計を測っている** (block_counts の累積計数器 = uptime、perf の累積セル = 稼働月数)。読み手を作るときは「この値は 1 日で動き得るか」を先に問う。
+- 同族 5 件目 (2026-12-14): [[trade-monitor-oanda-heartbeat-blindness-2026-12-14]] — `status.oanda` heartbeat SSOT 未読、OANDA 401 を 37h 誰も鳴らさず

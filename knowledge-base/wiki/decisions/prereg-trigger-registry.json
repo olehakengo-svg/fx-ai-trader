@@ -1898,6 +1898,26 @@
       "message": "2026-12-10 readout: 最終 LIVE 約定 2026-11-30 20:02:41Z 以降の無約定 (12-10 07:03Z で市場オープン換算 179.0h) を /api/oanda/audit で分解 — 5000u live-eligible 候補 27 件は全て `agg_kelly=-0.223<0` (固定 cutoff 累積の Aggregate Kelly gate、2026-07-10 決裁の設計どおり) で遮断、1000u min-lot bypass セルで cadence を持つ唯一の usdjpy_carry_dip_accumulator×USD_JPY は窓内の demo 行 0 本 (供給側)。carry_dip の行 cadence は 10-01 以降 2.0 本/週 (11 月 fill のみなら 1.4/週) で、9.4 日の無候補は Poisson P(0) ≈ 0.07〜0.15 = まだ異常ではない。送信口故障は除外済み (27 件が audit に理由付きで残り、11-30 の bypass 候補は sent → filled)。gate の変更・bypass 追加は Rule 1 (user 決裁、D1〜D12 packet / path-to-win memo の決裁点) で autopilot は執行しない。本 entry は供給側だけを読む。",
       "condition": "2026-12-17 までに /api/demo/trades (limit 4000) の entry_type=usdjpy_carry_dip_accumulator ∧ instrument=USD_JPY ∧ entry_time > 2026-11-30T20:02:41Z の行が 1 本以上 (shadow / live を問わず、outcome は読まない) → 供給生存で resolve (fill の有無は freshness SSOT live_fill_row が別途読む)。0 本のまま期日到達 → Poisson P(0 | 1.4〜2.0/週 × 2.4 週) ≈ 0.01〜0.03 — 「USD_JPY レジーム (RANGING) で dip-in-uptrend が無い」と結論する前に、signal 経路の構造 (USDJPY_CARRY_DIP_LIVE_ENABLE env / _usdjpy_carry_dip_live_eligible / daytrade_1h mode の tick 継続 (engine_tick_running_modes) / dedup / regime gate / Render app log の [CARRY_DIP] 系 marker) を R3 で点検し、構造バグなら修理、構造バグ無しなら期日 +14 日で再読 (供給側のみ、gate 側は触らない)。",
       "reachability": "Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 12-17 超過で 12-18 00:20Z に TRIGGERED。autopilot の日次 run が先に読む。読み手 = curl /api/demo/trades?limit=4000 → entry_type / instrument / entry_time で count (outcome 列は読まない)。carry_dip の strategy page [[usdjpy_carry_dip_accumulator]] にも 12-10 行を置いた。"
+    },
+    {
+      "id": "oanda-api-401-token-restore",
+      "active": true,
+      "type": "deadline_info",
+      "deadline": "2026-12-15",
+      "doc": "knowledge-base/wiki/decisions/trade-monitor-oanda-heartbeat-blindness-2026-12-14.md",
+      "message": "🔴 **user 専権 — OANDA REST API 認可失効 (HTTP 401 \"Insufficient authorization to perform request.\")**。2026-12-12 15:26:28Z 初出 (土曜、閉場中、deploy 無関係 pid 97)、最終 OK 15:38:29Z (nav_at、NAV ¥269,739.40 / open 0)、以降 全 endpoint (account / summary / openTrades / pricing / candles) が 401 恒常化。12-14 04:39Z autopilot 発見時 37.0h 継続、open live 0 / OANDA open 0 = material 0。影響: LIVE 送信口・SL/TP broker 同期・SVK・OANDA 価格が物理停止 (shadow は Massive/yfinance fallback で継続)。原因候補 (a) OANDA 側トークン失効 (FAQ 1730 型 — ただし 11 月/12 月とも SVK $520k 到達・NAV > 床 ¥250k で存続条件は満たしている) (b) user 操作 (c) OANDA 側運用変更 — autopilot は識別不能 (画面が要る)、原因を捏造しない。復旧 = OANDA 画面でトークン再発行 → Render env OANDA_API_TOKEN 更新 (autopilot は env 値を読めず・発行できない)。復旧まで LIVE 転送 0 (fill 到着なし = live-fill-threshold-recalibration の誤発火計数に入れない)、2027-01 SVK RT 全滅見込み (2 月 Gold 条件 $500k 未達リスク)、F4 NAV 更新停止 (nav_at 凍結)。",
+      "condition": "復旧の読み手 = /api/demo/status.oanda.heartbeat.status == ok ∧ nav_at > 2026-12-12T15:38:29Z。autopilot 毎 run 冒頭で読み、復旧していれば resolve + 復旧時刻と原因 (user 開示があれば) を doc §1 に追記。復旧後の初 LIVE fill は freshness_ui.live_fill_row で確認 (送信口復旧 ≠ fill 再開: gate 側 agg_kelly / carry_dip 供給は別問題 = live-silence-decomposition-agg-kelly-gate-2026-12-10)。",
+      "reachability": "Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 12-15 超過で 12-16 00:20Z に TRIGGERED (= user 未対応の検知、12-09 以降の 『期日 ≠ 判定日』規則どおり)。trade-monitor (修理後、平日 cron 実起動 ≈2 run/日) が復旧まで毎 run `🔴 **OANDA heartbeat ERROR** [SSOT:oanda.heartbeat]` を Discord へ relay。Discord 到達 = user への依頼経路 (autopilot は画面を読めない)。"
+    },
+    {
+      "id": "trade-monitor-oanda-heartbeat-postfix-readout",
+      "active": true,
+      "type": "deadline_info",
+      "deadline": "2026-12-16",
+      "doc": "knowledge-base/wiki/decisions/trade-monitor-oanda-heartbeat-blindness-2026-12-14.md",
+      "message": "scripts/trade_monitor.py は /api/demo/status.oanda (OandaBridge.run_heartbeat の heartbeat SSOT: status ∈ ok/error/inactive/unknown、nav_at = 最終 OK、error、recent_errors) を 2026-12-14 まで一度も読んでおらず、接続系の検出器は main_loop_alive / watchdog_alive / emergency_killed だけだった。2026-12-12 15:26Z の OANDA 401 (トークン失効型、全 endpoint) を 37h 誰も鳴らさず (12-12 08:58Z run は発生前、土日 cron なし、鮮度 relay の live stale は原因不問、check_logs は 30 行窓の偶然依存)。2026-12-14 autopilot が R3 で check_oanda_heartbeat (SSOT status の relay、ok 以外は鳴らす、閾値を発明しない、401 は文字列一致で user 専権と決定論的注記、[SSOT:oanda.heartbeat] タグで LLM 診断から除外、split_llm_issues を [SSOT: 接頭辞に一般化) を追加。本番陽性対照 = 修理後 1 run で 🔴 1 件 (最終 OK 12-12 15:38:29Z / 壁時計 37.0h / 401 本文 / recent_errors 5)、LLM 入力 0 件。pin tests/test_trade_monitor_oanda_heartbeat.py 10 本。同族 5 件目 (12-08 / 12-09 / 12-11 / 本件)。",
+      "condition": "修理 PR merge 後の平日 trade-monitor run を 2 run 以上観測して (a) 復旧前なら Actions log と raw/trade-logs/<date>-monitor.md に `🔴 **OANDA heartbeat ERROR** [SSOT:oanda.heartbeat] — 最終 OK 2026-12-12T15:38:29…` が出る (復旧後なら alert 不在 ∧ /api/demo/status.oanda.heartbeat.status == ok = 一致で代替確認)、(b) `### 診断` 節に OANDA の原因推測が無い (SSOT タグ分離の実効、他 issue で診断節があってもよい)、(c) 既存 alert (live stale 等) が消えていない。(a)〜(c) で resolve。alert が無く status も error のままなら旧 code = main checkout 未反映を疑う。",
+      "reachability": "Tier A cron (翌日 00:20Z) が deadline 12-16 超過で 12-17 00:20Z に TRIGGERED。autopilot 12-15〜 の run が先に読む。読み手 = `gh run list --workflow trade-monitor.yml` → `gh run view <id> --log | grep 'OANDA heartbeat'`、または raw/trade-logs/<date>-monitor.md。"
     }
   ]
 }
