@@ -70,6 +70,10 @@
 - 陽性対照 (本番 12-14 04:39Z): `🔴 **OANDA heartbeat ERROR** [SSOT:oanda.heartbeat] — 最終 OK 2026-12-12T15:38:29.742963+00:00 (壁時計 37.0h 前)、last_check 2026-12-14T04:39:32…、error: {"errorMessage":"Insufficient authorization to perform request."}、recent_errors 5 件 — HTTP 401 型 = …` / 他検出器 = live stale のみ / LLM 入力 0 件。
 - pin: `tests/test_trade_monitor_oanda_heartbeat.py` 10 本 — (1) 実 snapshot 陽性対照 (SSOT 値 + 401 注記) (2) 同 snapshot で既存検出器が黙る盲点記録 (3) ok 静か / unknown・inactive 鳴る / 不在・空・壊れ を state 名付きで鳴らす (4) 両 SSOT タグが LLM 入力から落ちる (5) timeout 型に 401 注記が付かない / fetch 失敗は [] / ISO 両形式。monitor 系 5 ファイル 48 passed。
 
+### 5.1 同日 2 件目 — `check_logs` の二重計数 (PR #416 merge 後 1 run 目で露見)
+
+04:58Z run (workflow_dispatch) は relay を SSOT 値付きで鳴らし Discord に届いた (§6 (a) ✅) が、`check_logs` が `/api/demo/logs` の `💓 OANDA Heartbeat ERROR` 行 2 本を「🚨 ログにエラー検出 (2件)」として拾い、この issue は SSOT タグが無いので `diagnose_with_llm` に raw で渡った → 診断節に「practice/live トークン混在」「IP 制限」「環境変数が古い」等の推測が `raw/trade-logs/2026-12-14-monitor.md` (commit a5f8f3290) に commit された。§4 で「`check_logs` は部分感度の従」と書いた直後に、その従が主の分離を迂回した形 = [[trade-monitor-block-counts-vacuous-2026-12-08]] の「LLM 診断が原因を捏造して KB に commit」の再演。修理 = `check_logs(logs, ssot_covered_markers=…)`: relay が鳴った run では `OANDA Heartbeat` を含む行を error 計数から外す (relay が無音の run では空 tuple で従来どおり = fallback 維持)。pin 3 本追加 (鳴った run で除外 / 無音 run で保持 / 無関係 Traceback は除外後も数える)。本番陽性対照 05:01Z (deploy 直後、pid 132): relay 1 件 / covered check_logs [] / fallback [] (この瞬間の 30 行窓に heartbeat 行なし = 偶然依存の実例)。
+
 ## 6. 決裁点と読み手 (registry)
 
 - **`oanda-api-401-token-restore` (user 専権、期日 12-15 = 即 TRIGGERED)**: OANDA 画面で原因 (§2) を確認 → トークン再発行 → Render env 更新。復旧の読み手 = `/api/demo/status.oanda.heartbeat.status == ok ∧ nav_at > 2026-12-12T15:38:29Z`。autopilot は毎 run 冒頭で読み、復旧していれば resolve + 復旧時刻を本 doc §1 に追記。**復旧まで**: LIVE 転送 0 (fill 到着なし = `live-fill-threshold-recalibration` の誤発火計数には「fill 到着中」でないので入れない)、SVK 1 月 RT 全滅見込み、F4 NAV 更新停止。

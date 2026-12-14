@@ -21,7 +21,11 @@ Pins:
   (3) ok is quiet; unknown / inactive are loud; missing / empty / broken
       status.oanda or heartbeat is loud and names the state (no thresholds);
   (4) SSOT-relay issues (both tags) are excluded from the LLM diagnosis input;
-  (5) non-401 errors carry no 401 hint; fetch failure returns [].
+  (5) non-401 errors carry no 401 hint; fetch failure returns [];
+  (6) when the relay fires, check_logs stops double-counting the heartbeat log
+      lines (12-14 04:58Z run: the raw lines reached the LLM diagnosis and a
+      speculative cause was committed to KB); when it does not fire, check_logs
+      still counts them as the fallback.
 """
 from __future__ import annotations
 
@@ -178,3 +182,27 @@ def test_hours_since_parses_both_tz_forms():
     assert tm._hours_since("2026-12-14T03:34:00", NOW) == 1.0
     assert tm._hours_since(None, NOW) is None
     assert tm._hours_since("not a date", NOW) is None
+
+
+# ── (6) check_logs does not double-count SSOT-covered heartbeat lines ──
+HEARTBEAT_LOG_LINES = {"logs": [
+    "[2026-12-14 04:55:43] 💓 OANDA Heartbeat ERROR: {\"errorMessage\":\"Insufficient authorization to perform request.\"}",
+    "[2026-12-14 04:56:10] 📊 shadow row closed",
+    "[2026-12-14 04:58:01] 💓 OANDA Heartbeat ERROR: {\"errorMessage\":\"Insufficient authorization to perform request.\"}",
+]}
+
+
+def test_check_logs_skips_heartbeat_lines_when_relay_fired():
+    covered = (tm.OANDA_HEARTBEAT_LOG_MARKER,)
+    assert tm.check_logs(HEARTBEAT_LOG_LINES, ssot_covered_markers=covered) == []
+
+
+def test_check_logs_keeps_heartbeat_lines_as_fallback_when_relay_silent():
+    issues = tm.check_logs(HEARTBEAT_LOG_LINES)
+    assert len(issues) == 1 and "ログにエラー検出** (2件)" in issues[0]
+
+
+def test_check_logs_still_counts_unrelated_errors_when_relay_fired():
+    logs = {"logs": HEARTBEAT_LOG_LINES["logs"] + ["[2026-12-14 04:59:00] Traceback (most recent call last): boom"]}
+    issues = tm.check_logs(logs, ssot_covered_markers=(tm.OANDA_HEARTBEAT_LOG_MARKER,))
+    assert len(issues) == 1 and "(1件)" in issues[0] and "Traceback" in issues[0]

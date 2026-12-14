@@ -75,6 +75,13 @@ ALERT_FRESHNESS_LEVELS = frozenset({"stale", "unknown"})
 OANDA_SSOT_TAG = "[SSOT:oanda.heartbeat]"
 SSOT_TAG_PREFIX = "[SSOT:"
 OANDA_AUTH_ERROR_MARKER = "Insufficient authorization"
+# heartbeat が _add_log で /api/demo/logs に残す行の接頭辞 (modules/demo_trader.py
+# SLTP-Checker: "💓 OANDA Heartbeat ERROR: …")。check_oanda_heartbeat が鳴った run では
+# check_logs がこの行を「ログにエラー検出」として LLM 診断に raw で流し、原因推測
+# (12-14 04:58Z run: practice/live トークン混在 等) が KB に commit された = 12-08 の
+# 「診断を捏造して KB に commit」の再演。SSOT relay が被覆した行は check_logs から外す
+# (relay が鳴らない run では従来どおり fallback として残す)。
+OANDA_HEARTBEAT_LOG_MARKER = "OANDA Heartbeat"
 
 # ── block_counts 異常検出 (2026-12-08 rule:R3 で再定義) ──
 # 旧定義「status.block_counts の値 > 200」は恒真だった: 計数器は再起動以来の
@@ -676,13 +683,23 @@ def check_block_counts(status: dict, block_payload: dict | None = None) -> list[
     return list(result["issues"])
 
 
-def check_logs(logs: dict) -> list[str]:
+def check_logs(logs: dict, ssot_covered_markers: tuple[str, ...] = ()) -> list[str]:
+    """/api/demo/logs の ERROR / Exception / Traceback 行を数える (LLM 診断に渡る).
+
+    ssot_covered_markers: 同 run で SSOT relay (check_oanda_heartbeat 等) が既に
+    決定論的に鳴らした事象のログ行マーカー。該当行はここで二重に数えない —
+    数えると raw 行が LLM 診断に流れ、SSOT が本文に印字済みの原因を LLM が
+    推測し直して KB に commit する (2026-12-14 rule:R3)。relay が鳴らない run では
+    空 tuple で呼び、従来どおり fallback として全行を数える。
+    """
     issues = []
     if logs.get("_fetch_error"):
         return []
 
     log_lines = logs.get("logs", [])
     errors = [l for l in log_lines if "ERROR" in l or "Exception" in l or "Traceback" in l]
+    if ssot_covered_markers:
+        errors = [l for l in errors if not any(m in l for m in ssot_covered_markers)]
     if errors:
         sample = errors[:3]
         issues.append(
@@ -811,12 +828,15 @@ def main() -> int:
 
     issues: list[str] = []
     issues += check_system_health(status)
-    issues += check_oanda_heartbeat(status)  # 2026-12-14: OANDA heartbeat SSOT relay (401/ERROR/INACTIVE を鳴らす)
+    oanda_issues = check_oanda_heartbeat(status)  # 2026-12-14: OANDA heartbeat SSOT relay (401/ERROR/INACTIVE を鳴らす)
+    issues += oanda_issues
     issues += check_row_freshness(status)  # 2026-12-09: 鮮度 SSOT relay (LIVE 約定 stale を含む)
     issues += check_trade_activity(status, trades)
     issues += check_open_positions(status)  # v8.9: 含み益/損監視
     issues += check_block_counts(status, block_payload)
-    issues += check_logs(logs)
+    # SSOT relay が鳴った事象のログ行は check_logs で二重に数えない (LLM 診断への raw 流出防止)
+    issues += check_logs(logs, ssot_covered_markers=(
+        (OANDA_HEARTBEAT_LOG_MARKER,) if oanda_issues else ()))
 
     # v8.9: 戦略パフォーマンス通知（問題がなくても好調戦略は通知）
     perf_notes = check_strategy_performance()
