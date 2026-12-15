@@ -7027,6 +7027,16 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 OANDA Bridgeのblock reason上位：`shadow_tracking`（17件）、`shadow_tracking(shadow_emit_no_lot)`（2件）、`shadow_tracking(promo_block:pair_demoted)`（1件）。全SKIPはShadow段階止まりであり、ライブ昇格条件（N≥30 & EV≥1.0）を満たす戦略が存在しないことと整合する。
 OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階で完結しており、ライブ昇格要件（N≥30 & EV≥1.0）を満たす戦略が存在しない**。この状態は意図的な設計（Shadow蓄積フェーズ）と整合しているため、異常ではなく現フェーズの定常状態。
 
+### 2026-12-15 (Pre-Tokyo Briefing)
+前日（2026-12-14）および Fidelity Cutoff（2026-04-08）以降の全期間において、**記録済みトレード数 = 0**。PnL合計 = ¥0、WR = 算出不可。システムは稼働中（大半のモードON）であるが、実質的に「シグナル生成→執行」のパイプラインが完全に機能停止している状態。
+| 戦略 | N | WR | EV | 判定 |
+- `rnb_usdjpy:no_signal` が **863件**と突出してブロック最多。これはシグナル条件不成立によるもので、市場条件がストラテジーの発火要件を満たしていないことを示す。
+- `order_bar_dedup` が `daytrade_gbpusd(314)`, `daytrade_eur(218)`, `daytrade_gbpjpy(161)`, `daytrade(105)`, `daytrade_eurjpy(40)` と複数戦略で発生。同一バー内での重複エントリー抑制が機能しており、これ自体は設計通りだが、件数の多さは「シグナルは出るが実行に至らない」状態を示す。
+- `scalp:r2_shadow_demoted_cell(361)`, `scalp_eur(336)`, `scalp_5m(207)`, `scalp_5m_gbp(188)`, `scalp_5m_eur(163)`, `daytrade_audjpy(64)`, `daytrade_1h_usdchf(60)`, `daytrade_eurjpy(37)` — これらは**Shadow学習セルの降格判定**によってエントリーが遮断されていることを意味する。Scalpファミリーが特に影響大。
+- KB記録では 12-12 15:38Z 以降、`oanda/transactions` で 401エラーが継続中。本セッションでも `NAV=None, Balance=None` がその証左。トークン認可問題が未解決のまま稼働継続中。
+- `order_bar_dedup` の大量発生は観察継続。シグナルは発生しているが重複抑制で刈られている状態——これは**シグナル品質ではなくタイミング問題**として記録。
+- `r2_shadow_demoted_cell`主因の戦略群（scalp系）は Shadow学習が降格方向に収束している可能性があり、N蓄積が進むまで自然推移を観察。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
