@@ -7019,6 +7019,14 @@ Fidelity Cutoff（2026-04-08）以降の累積有効データは **N=1 / WR=100%
 - 50件の発注試行が全件SKIP。トレードゼロと整合するが、OANDAブリッジまで到達した試行も結果的に遮断されている。
 - `r2_shadow_demoted_cell`の蓄積が解消されるまでscalp系の実トレードは期待しない
 
+### 2026-12-15 (Pre-Tokyo Briefing)
+| PnL合計（Cutoff後・Shadow除外） | **データなし（トレード 0件）** |
+| 全体WR | **N/A** |
+| 戦略 | N | WR | EV | 判定 |
+ロット乗数0.2xにより、シグナルが仮に通過しても名目PnLへの寄与は極めて限定的。
+OANDA Bridgeのblock reason上位：`shadow_tracking`（17件）、`shadow_tracking(shadow_emit_no_lot)`（2件）、`shadow_tracking(promo_block:pair_demoted)`（1件）。全SKIPはShadow段階止まりであり、ライブ昇格条件（N≥30 & EV≥1.0）を満たす戦略が存在しないことと整合する。
+OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階で完結しており、ライブ昇格要件（N≥30 & EV≥1.0）を満たす戦略が存在しない**。この状態は意図的な設計（Shadow蓄積フェーズ）と整合しているため、異常ではなく現フェーズの定常状態。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
