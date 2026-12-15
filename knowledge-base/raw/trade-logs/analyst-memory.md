@@ -7037,6 +7037,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 - `order_bar_dedup` の大量発生は観察継続。シグナルは発生しているが重複抑制で刈られている状態——これは**シグナル品質ではなくタイミング問題**として記録。
 - `r2_shadow_demoted_cell`主因の戦略群（scalp系）は Shadow学習が降格方向に収束している可能性があり、N蓄積が進むまで自然推移を観察。
 
+### 2026-12-15 (Post-London Report)
+| セッション内PnL | **¥0** |
+| WR | **N/A** |
+| PnL | ¥0 | ¥0 |
+| WR | N/A | N/A |
+- OANDA接続は`Active: True`だがNAV・Balance取得は`None`（キャッシュ問題が継続）
+- レイテンシ240.1msは許容範囲内
+- 現在DD防御モード（Lot Mult 0.2x）が継続中
+### 推奨戦略配分
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
