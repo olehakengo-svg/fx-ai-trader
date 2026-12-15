@@ -29,22 +29,44 @@ if [[ -f "$TODAY_SESSION" ]]; then
 fi
 
 # 2. 未コミットのKB変更をauto-commit
+#
+# 🔴 2026-12-15: **index に staged のまま残った KB work を「変更なし」と読んでいた**
+# ([[session-end-save-staged-blindness-2026-12-15]])。`git diff --name-only` は
+# worktree vs index なので、前 run の `git add` 後に `git commit` が pre-commit で
+# 拒否される (座礁 main の失効 waiver → check.py ERROR、12-01〜12-15 毎日) と、
+# 次 run 以降は worktree == index = 「KB 変更なし」→ 退避もしない。wiki-daily の
+# 成果物 34 ファイル 3,922 行が 2 週間 index に座礁した。index vs HEAD も数える。
 KB_CHANGES=$(git diff --name-only -- "$KB/" 2>/dev/null || true)
+KB_STAGED=$(git diff --cached --name-only -- "$KB/" 2>/dev/null || true)
 KB_UNTRACKED=$(git ls-files --others --exclude-standard -- "$KB/" 2>/dev/null || true)
 
 KB_COMMIT_SUBJECT="auto: KB session-end save (${TODAY})"
 COMMITTED_THIS_RUN=0
-if [[ -n "$KB_CHANGES" ]] || [[ -n "$KB_UNTRACKED" ]]; then
+if [[ -n "$KB_CHANGES" ]] || [[ -n "$KB_STAGED" ]] || [[ -n "$KB_UNTRACKED" ]]; then
     HEAD_BEFORE="$(git rev-parse HEAD 2>/dev/null || echo none)"
     git add "$KB/" >/dev/null 2>/dev/null || true
-    git commit -m "${KB_COMMIT_SUBJECT}
+    # commit の出力は捨てない — pre-commit が拒否した理由 (check.py ERROR 等) が
+    # ここにしか出ない。拒否は exit 0 でも起きる (下の HEAD 比較が真の判定)。
+    COMMIT_OUTPUT="$(git commit -m "${KB_COMMIT_SUBJECT}
 
-Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>" >/dev/null 2>/dev/null || true
+Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>" 2>&1 || true)"
     # "exit 0" は commit 成功を意味しない (pre-commit の Commit blocked も 0)
     [[ "$(git rev-parse HEAD 2>/dev/null || echo none)" != "$HEAD_BEFORE" ]] \
         && COMMITTED_THIS_RUN=1
 
-    echo "KB changes auto-committed" >&2
+    if [[ "$COMMITTED_THIS_RUN" == "1" ]]; then
+        echo "KB changes auto-committed" >&2
+    else
+        # 🔴 commit が着地しなかった = KB work は **index に staged のまま座礁** する
+        # (worktree には差分が無いので、理由を出さないと次に誰も気づかない)。
+        STRANDED_N=0
+        while IFS= read -r F; do
+            [[ -n "$F" ]] && STRANDED_N=$((STRANDED_N + 1))
+        done <<< "$(git diff --cached --name-only -- "$KB/" 2>/dev/null || true)"
+        echo "🔴 KB auto-commit did NOT land — ${STRANDED_N} KB file(s) stay staged in the index (pre-commit blocked? HEAD=${HEAD_BEFORE:0:9}). Reason (tail):" >&2
+        printf '%s\n' "$COMMIT_OUTPUT" | tail -n 8 >&2
+        echo "   → 次 run は staged を KB work として再試行する。座礁 main なら git stash/reset ではなく docs: [[session-end-save-staged-blindness-2026-12-15]] の carrier 手順で救出" >&2
+    fi
 fi
 
 # 3. push（リモートにKB永続化）— 失敗しても work をローカルに取り残さない
