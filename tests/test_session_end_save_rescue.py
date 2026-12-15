@@ -419,3 +419,98 @@ def test_a_concurrent_non_kb_commit_is_still_never_published(repo):
     assert "intruder" not in _git(repo["remote"], "log", "--all",
                                   "--format=%s").stdout, (
         "a concurrent non-KB commit must never reach origin")
+
+
+# --------------------------------------------------------------------------- 2026-12-15
+# KB work that is already STAGED is still KB work (session-end-save-staged-blindness-2026-12-15).
+#
+# `git diff --name-only` compares worktree vs index.  When a previous run's `git add`
+# succeeded but its `git commit` was rejected by pre-commit (stale local main: the queue
+# SLA waiver expired 11-30, check.py ERROR every day 12-01..12-15), the next run saw
+# worktree == index, said "nothing to commit", and never rescued.  34 wiki-daily files
+# (3,922 lines) sat in the index for two weeks.  The hook also swallowed the reason.
+
+
+def _advance_origin(repo):
+    with open(os.path.join(repo["other"], "knowledge-base", "theirs.md"), "w") as f:
+        f.write("theirs\n")
+    _git(repo["other"], "add", "-A")
+    _git(repo["other"], "commit", "-m", "theirs")
+    _git(repo["other"], "push", "origin", "main")
+
+
+def _run_hook_with_hooks_dir(work, hooks_dir):
+    """Like _run_hook but with a real hooks directory (to simulate a pre-commit that blocks)."""
+    env = _clean_env()
+    env["GIT_CONFIG_COUNT"] = "1"
+    env["GIT_CONFIG_KEY_0"] = "core.hooksPath"
+    env["GIT_CONFIG_VALUE_0"] = hooks_dir
+    return subprocess.run(["bash", os.path.join(work, "scripts", "hooks",
+                                                "session-end-save.sh")],
+                          cwd=work, capture_output=True, text=True, env=env)
+
+
+def test_staged_only_kb_work_is_committed_and_rescued(repo):
+    """KNOWN-NG INPUT: the KB work is staged, the worktree is clean against the index.
+
+    This is exactly what a previous blocked run leaves behind.  Before 2026-12-15 the
+    hook's change detection (`git diff --name-only`) returned nothing here, so the
+    work was neither committed nor rescued.
+    """
+    work = repo["work"]
+    _advance_origin(repo)
+
+    with open(os.path.join(work, "knowledge-base", "staged.md"), "w") as f:
+        f.write("staged by a previous run whose commit was blocked\n")
+    _git(work, "add", "knowledge-base/staged.md")
+    assert _git(work, "diff", "--name-only").stdout.strip() == "", "precondition: worktree == index"
+    assert "knowledge-base/staged.md" in _git(work, "diff", "--cached", "--name-only").stdout
+
+    before = _git(work, "rev-parse", "HEAD").stdout.strip()
+    res = _run_hook(work)
+    assert res.returncode == 0, res.stderr
+
+    head = _git(work, "rev-parse", "HEAD").stdout.strip()
+    assert head != before, "staged KB work must be committed, not read as 'no changes'"
+    assert "knowledge-base/staged.md" in _git(
+        work, "diff-tree", "--no-commit-id", "--name-only", "-r", head).stdout
+    rescue = [b for b in _remote_branches(repo["remote"]) if b.startswith("kb-rescue/")]
+    assert rescue, f"the staged work must reach origin via a rescue ref; origin has {_remote_branches(repo['remote'])}"
+    assert _git(repo["remote"], "rev-parse", rescue[0]).stdout.strip() == head
+
+
+def test_blocked_commit_is_reported_with_its_reason_and_work_stays_staged(repo):
+    """KNOWN-NG BEHAVIOUR: pre-commit rejects the auto-commit and the hook said nothing.
+
+    The reason only exists in `git commit`'s output; with it discarded, two weeks of
+    daily rejections were invisible.  The hook must (1) say the commit did not land,
+    (2) show the reason, (3) not publish anything, (4) leave the staged work in place
+    (it is the only copy — the next run retries it).
+    """
+    work = repo["work"]
+    hooks_dir = os.path.join(repo["root"], "blocking-hooks")
+    os.makedirs(hooks_dir, exist_ok=True)
+    pre_commit = os.path.join(hooks_dir, "pre-commit")
+    with open(pre_commit, "w") as f:
+        f.write("#!/usr/bin/env bash\n"
+                "echo '[pre-commit] Consistency check failed. Commit blocked.'\n"
+                "echo 'queue/some-task.md: 79日滞留 (hard SLA 14日超・waiver なし)'\n"
+                "exit 1\n")
+    os.chmod(pre_commit, 0o755)
+
+    with open(os.path.join(work, "knowledge-base", "mine.md"), "w") as f:
+        f.write("mine\n")
+    before = _git(work, "rev-parse", "HEAD").stdout.strip()
+
+    res = _run_hook_with_hooks_dir(work, hooks_dir)
+    assert res.returncode == 0, res.stderr          # a Stop hook must not fail the session
+
+    assert _git(work, "rev-parse", "HEAD").stdout.strip() == before, "pre-commit really blocked"
+    assert "did NOT land" in res.stderr, f"the blocked commit must be reported: {res.stderr!r}"
+    assert "Commit blocked" in res.stderr and "waiver" in res.stderr, (
+        f"the pre-commit reason must be shown, not swallowed: {res.stderr!r}")
+    assert "KB changes auto-committed" not in res.stderr, "must not claim success"
+    assert not [b for b in _remote_branches(repo["remote"]) if b.startswith("kb-rescue/")], (
+        "nothing was committed, so nothing may be published")
+    assert "knowledge-base/mine.md" in _git(work, "diff", "--cached", "--name-only").stdout, (
+        "the staged work is the only copy and must be left in the index for the next run")
