@@ -263,3 +263,13 @@ Entry filters (v16 forensic 導出):
 - 🔴 DD ledger: `SL_HIT` −10.8 は**計上** (`dd_pips` 1333.7 → 1344.5、規則 17 例目)
 - **累計**: demo **N 11 / 6W / WR 54.5% / PnL −23.5 / EV −2.14** (`promo_ev` −2.14 一致)、wf_h1 −3.0 / wf_h2 −1.42、BF 17.2。risk 30d n 7 / Sharpe −0.100 / DSR 0.0 / `strategy_kelly` insufficient。本窓 broker −¥105。本 card の 10-29 節ベースの po_dn 11 本合計 **−¥307** (autopilot card の −¥216 / prefix −¥363 とは集計範囲が異なる、照合未実施)。**live は停止中** — 以後の本 card 更新は shadow 側 N のみ
 - 詳細 [[2026-11-02]] 発見 1
+
+## 2026-11-30 wiki-daily 12:00Z — risk 30d 窓から live 2 本が窓抜け (n 7 → 5、本戦略 0 本残存)、shadow 3 本 +17.6 (記録のみ、live 停止中)
+- risk `effective_date_from` 10-27T12:49:01 → **10-31T12:00:29**: 本 card の **#1346976 (10-29 10:16Z fill) / #1346985 (10-29 18:52Z fill) が 11-28 に窓抜け** (出 2 / 入 0) ⇒ 30d risk 集計は carry_dip 5 本のみ (`by_instrument` USD_JPY、`correlation.strategy_names` に本戦略なし)。全体 Kelly half 0.0802 → 0.1349 / DSR 0.527 の変化は本戦略 2 本 (−¥105 等) の窓抜けによる artefact。realized **N 11 / −23.5 / EV −2.14 不変** (promo_ev −2.14)
+- shadow (R2 live 停止 PR #357 以降の shadow 簿): 本窓 **3 本 +17.6 (3W)** = `daytrade` USD_JPY BUY 11-27 05:00Z → 07:19Z +0.8 / 11-30 05:06Z → 05:50Z +0.2 / 06:01Z → 06:33Z **+16.6** (全て `SL_HIT` = trail)、audit skipped `shadow_tracking` 3 行 (id 20957 / 21018 / 21019)。outcome は live 再開判定に使わない (記録のみ)
+- registry **`kalman-d7-live-exit-disposition-user-decision` 期日 11-29 到来** (user 無回答 = D7 (b) 現状維持が既定)、origin registry では active のまま (autopilot 沈黙 3.3 d、11-30 時点で未 resolve = [[2026-11-30]] 未決 48)。詳細 [[2026-11-30]] LIVE 節
+
+## 2026-12-02 wiki-daily 01:58Z — registry `kalman-d7-live-exit-disposition-user-decision` を autopilot 12-01 が **既定 (b′) 停止継続で resolve** (PR #393)、shadow 2 本 −8.1 (記録のみ、live 停止中)
+- autopilot 12-01 03:39〜03:57Z (PR #393、rule:R3 記録のみ): user 返答は 10-29〜12-01 の KB / PR / origin に無し → packet §7 に **(b′) 停止継続** (10-30 R2 執行済、N=12 凍結) を記録、resolved。同 PR で `integrated-decision-packet-d1-d12-user-response` も無回答既定 (D7 (b′)) で確定、`hourblock-class-exempt-r2-rollback` は live N=8 < 10 で stale review (8 行 = carry_dip 4 / 本戦略 3 / ema75_break 1、kalman は 10-30 停止で以後到達不能 → 残経路 carry_dip のみ、deadline 2027-03-01)、Codex queue `kalman-d7-v17-canon-tv-harness` SLA waiver → 2027-02-28 ((a′) 再 live 化 R1 の先行条件)。前 run 未決 48 は ✅ 解消
+- shadow (R2 live 停止 PR #357 以降の shadow 簿): 本窓 **2 本 −8.1 (0W)** = `daytrade` USD_JPY BUY 11-30 19:02Z **−7.8 `SL_HIT`** / 12-01 11:04Z −0.3 `SIGNAL_REVERSE`、audit skipped 2 行 (21050 / 21090)。realized **N 11 / −23.5 / EV −2.14 不変**。risk 30d 窓 (11-02〜) に本戦略 0 本 (11-28 窓抜け済)。outcome は live 再開判定に使わない
+- 周辺: 状態消失 21 例目 (PR #393 deploy 12-01 03:55:50Z、[[storm-guard-design-2026-09-22]] 追補 7.11)、同 deploy で learner blacklist `[]` 6 周期目。詳細 [[2026-12-02]] LIVE 節
