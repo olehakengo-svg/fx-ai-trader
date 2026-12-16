@@ -7065,6 +7065,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 - OANDA API 401問題はトークン権限側の問題（KB記録済み、user専権事項）。本レポートでは事実確認のみ。
 - `r2_shadow_demoted_cell`
 
+### 2026-12-16 (Post-Tokyo Report)
+| PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- 本番トレードN=0（本日）、直近データでも全戦略N<30（判断可能水準未達）
+- `r2_shadow_demoted_cell`の大量発火はシャドウ評価が品質基準を満たしていないことを示す正常な防御機構
+- DD防御が**0.2x発動中**（Lot Mult 0.2x、Defensive ON）。現状でパラメータ変更を加える根拠なし
+- レジーム取得が全ペアERROR（EUR_JPY / EUR_USD / GBP_JPY / GBP_USD / USD_JPY 全5ペア）— レジーム不明状態での戦略調整は盲目的介入に相当
+### 推奨戦略配分
+**NO ACTION推奨**
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
