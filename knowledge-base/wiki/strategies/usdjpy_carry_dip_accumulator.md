@@ -649,3 +649,20 @@ Kalman D7 / vix_carry / ZZ v60 と同系の意図的例外。**LIVE flip は別�
 - guard: 31・32 例目 (PR #412 12-10 07:32:57Z / PR #414 12-11 07:50:17Z、open live 0、material 0 ×11 連続、12 月 12 回 / 11 日連続 deploy)、本戦略の未読 readout は 21 例目で全損済。詳細 [[storm-guard-design-2026-09-22]] 追補 7.17
 - NAV ¥269,739.4019 (12-12 15:38Z キャッシュ、−¥390 = SVK 5 RT 推定、rt 26 / 520,000 = **12 月 target 完走**、tx は 401 で未読)、台帳 ¥323,366.23 不変、12 月 戦略 +¥20 / financing +¥8.99 / SVK −¥2,060。registry: 🆕 **`carry-dip-supply-drought-watch` 12-17** (本戦略関連 初の期日)、`carry-dip-v3-revival-watch` 12-31、`live-fill-threshold-recalibration` 2027-01-21
 - 詳細 [[2026-12-13]] / [[daily-observations-2026-12]] O-2026-12-13-1
+
+### 2026-12-14 wiki-daily 20:01Z (12-13 20:20Z から 0.93 d、月曜 定時 run) — LIVE fill 0 / 決済 0 (7 run 連続)、候補 **0 (11-30 20:03Z 以降 14.0 d)** × 押し目なし (USD_JPY −4.5p のみ = dip 日でない、未決 52 は 3 例のまま)、LIVE 途絶 **240.0 市場 h (`stale` 4 run、較正 max +64 h)**、🔴 OANDA 401 2 日目 (52.6 h、`nav_at` null) = 候補が出ても送信は通らない
+
+- audit: `usdjpy_carry_dip_accumulator` / `daytrade_1h` USD_JPY 行 **0** (1500 窓 11-09〜、最終 fill #1347164 id 21054 は包含)。本窓 USD_JPY 161.403 (00:01Z) → 161.358 (04:32Z 安値) → 161.972 (11:27Z 高値) → 161.813 (20:01Z) = +41p 陽線 / レンジ 61p、dip-in-uptrend の押しは無し。registry `carry-dip-supply-drought-watch` (12-17、autopilot 12-10 新設) は「0 本のまま期日到達 → Poisson P(0) ≈ 0.01〜0.03 → signal 経路 (env / `_usdjpy_carry_dip_live_eligible` / `daytrade_1h` tick / dedup / regime gate / `[CARRY_DIP]` marker) の R3 点検」の分岐へ進行中 (残 2.7 d)、gate 側は触らない (Rule 1)
+- realized 36 / +188.9 / EV +5.25 / WR 55.6 不変。risk 30d n 3 bit-identical (7 run)、次の窓抜け = #1347135 (11-18 15:03:59Z) ≈ **12-18 15:04Z → n 2** 不変
+- 🔴 送信口: OANDA 401 (12-12 15:26:28Z〜) 継続、本窓の blocked 2 (`xs_momentum_rsi`、別戦略) は 401 の最中で gate が先に止めた。carry_dip は 1,000u bypass セル = 候補が出れば gate を通るが **401 で fill は構造的に不可能** ((h''') ✅)。復旧 = user 専権 (registry `oanda-api-401-token-restore` 12-15)。autopilot は「復旧まで fill 到着なし = `live-fill-threshold-recalibration` の誤発火計数に入れない」を継続
+- `storm_guard` 状態消失 33・34 例目 (PR #416 / #417 deploy、open live 0、material 0) = 本戦略の enforce 下 readout は依然「401 解消 → 候補 → fill → trail」の 4 段先 ([[storm-guard-design-2026-09-22]] 追補 7.18)
+- 詳細 [[2026-12-14]] / [[daily-observations-2026-12]] O-2026-12-14-1
+
+### 2026-12-15 wiki-daily 12:01Z (12-14 20:01Z から 0.67 d、火曜 定時 run) — LIVE fill 0 / 決済 0 (8 run 連続)、候補 **0 (11-30 20:03Z 以降 14.7 d)** × 押し目なし (USD_JPY −14p のみ = レンジ日、未決 52 は 3 例のまま)、LIVE 途絶 **256.0 市場 h (`stale` 5 run、較正 max +80 h)**、🔴 OANDA 401 3 日目 (68.6 h、`nav_at` null、registry 期日当日 未復旧) = 候補が出ても送信は通らない、registry `carry-dip-supply-drought-watch` 12-17 (残 1.5 d) は「0 本で期日到達 → R3 点検」分岐が **ほぼ確定**
+
+- audit: `usdjpy_carry_dip_accumulator` / `daytrade_1h` USD_JPY 行 **0** (1500 窓 11-10〜、最終 fill #1347164 id 21054 は包含、`vix_carry_unwind` USD_JPY の shadow 行は別戦略)。本窓 USD_JPY 161.813 (20:01Z) → **161.675 (22:03Z 安値、−14p)** → 161.961 (07:08Z 高値) → 161.834 (10:54Z) = 2 日続いた USD 高の後のレンジ 29p、dip-in-uptrend の押しは無し。本窓 live-eligible 0 (blocked 0 / sent 0 = 候補不在) = 本戦略の 1,000u bypass に限らず全 live cell で候補 0
+- realized 36 / +188.9 / EV +5.25 / WR 55.6 不変。risk 30d n 3 bit-identical (8 run)、次の窓抜け = #1347135 (11-18 15:03:59Z) ≈ **12-18 15:04Z → n 2** 不変。12 月 戦略 PnL +¥20 不変、台帳 ¥323,366.23 不変
+- 🔴 送信口: OANDA 401 (12-12 15:26:28Z〜) 68.6 h 継続、読み手 3/3 (trade_monitor 08:59Z + autopilot 03:34Z)。復旧 = user 専権 (registry `oanda-api-401-token-restore` 12-15 期日当日 未復旧 → 12-16 00:20Z TRIGGERED 予定)。**fill は 401 解消 → 候補 → gate の 3 段先のまま** ((h'''') ✅)
+- 12-17 分岐の予告: autopilot 12-17 run が本カードの registry entry を読み、carry_dip 行 0 のまま → Poisson P(0) ≈ 0.01〜0.03 → signal 経路 (env / `_usdjpy_carry_dip_live_eligible` / `daytrade_1h` tick / dedup / regime gate / `[CARRY_DIP]` marker) の R3 点検へ。gate 側は触らない (Rule 1)。本 run は記録のみ
+- `storm_guard` 状態消失 35 例目 (PR #419 deploy 04:03:32Z、open live 0、material 0) = enforce 下 readout は依然 4 段先 ([[storm-guard-design-2026-09-22]] 追補 7.19)。🟢 本カードの 12-13 までの節は autopilot carrier (PR #419) で origin 到達、12-14 節は local のみ (座礁 20 例目)
+- 詳細 [[2026-12-15]] / [[daily-observations-2026-12]] O-2026-12-15-1
