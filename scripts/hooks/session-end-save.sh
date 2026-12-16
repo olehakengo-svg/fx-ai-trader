@@ -28,6 +28,52 @@ if [[ -f "$TODAY_SESSION" ]]; then
     fi
 fi
 
+# --- helper (2026-12-16): sha の origin/main 未公開履歴が「hook が作った KB-only コミットだけ」か。
+# 結果は変数 MIXED (0 = KB-only、1 = 混在 or 検査不能 ⇒ 公開しない、fail-closed)。
+# step 3 の退避と step 2 の carrier (下記) の両方が同じ検査を通る。
+#
+# 🔴 **パイプで書いてはいけない** (Codex P1, PR #276)。
+# `git diff-tree ... | grep -qv '^knowledge-base/'` は、非 KB パスが早い位置にあり後続 KB
+# パスがパイプバッファを埋めるほど多いとき、`grep -q` が先に exit して `git` が
+# **SIGPIPE (141)** を受ける。このスクリプトは `pipefail` なのでパイプライン status が
+# 141 = 非ゼロになり、**`if` は偽** ⇒ **混在履歴を「KB だけ」と判定して publish する** =
+# ガードが存在意義そのものの場面で反転する (PR #276 当時に実際に作ってしまった 3,568 files
+# の混在コミットがまさにこの形)。⇒ パイプを使わず変数に取ってシェルで走査する。
+# 検査する sha は呼び出し側が **固定** して渡す (`HEAD` は symbolic、TOCTOU — PR #276)。
+kb_only_unpublished_history() {
+    local VALIDATED="$1"
+    local UNPUBLISHED C SUBJ PATHS F
+    MIXED=0
+    UNPUBLISHED="$(git rev-list origin/main.."$VALIDATED" 2>/dev/null || echo FAIL)"
+    [[ -z "$VALIDATED" ]] && UNPUBLISHED=FAIL
+    if [[ "$UNPUBLISHED" == "FAIL" ]]; then
+        MIXED=1                     # 比較できない = 検査不能 ⇒ 公開しない
+        return 0
+    fi
+    for C in $UNPUBLISHED; do
+        SUBJ="$(git log -1 --format=%s "$C" 2>/dev/null || echo '')"
+        case "$SUBJ" in
+            "auto: KB session-end save"*) ;;
+            *) MIXED=1; return 0 ;;
+        esac
+        # KB 以外のパスに触っていないことも確認する (subject は自称)。
+        PATHS="$(git diff-tree --no-commit-id --name-only -r "$C" 2>/dev/null || echo '')"
+        if [[ -z "$PATHS" ]]; then
+            MIXED=1; return 0           # 検査不能 ⇒ 公開しない
+        fi
+        while IFS= read -r F; do
+            [[ -z "$F" ]] && continue
+            case "$F" in
+                knowledge-base/*) ;;
+                *) MIXED=1 ;;
+            esac
+        done <<< "$PATHS"
+        [[ "$MIXED" == "1" ]] && return 0
+    done
+    return 0
+}
+CARRIER_PUSHED=0
+
 # 2. 未コミットのKB変更をauto-commit
 #
 # 🔴 2026-12-15: **index に staged のまま残った KB work を「変更なし」と読んでいた**
@@ -65,7 +111,56 @@ Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>" 2>&1 || tr
         done <<< "$(git diff --cached --name-only -- "$KB/" 2>/dev/null || true)"
         echo "🔴 KB auto-commit did NOT land — ${STRANDED_N} KB file(s) stay staged in the index (pre-commit blocked? HEAD=${HEAD_BEFORE:0:9}). Reason (tail):" >&2
         printf '%s\n' "$COMMIT_OUTPUT" | tail -n 8 >&2
-        echo "   → 次 run は staged を KB work として再試行する。座礁 main なら git stash/reset ではなく docs: [[session-end-save-staged-blindness-2026-12-15]] の carrier 手順で救出" >&2
+        echo "   → 次 run は staged を KB work として再試行する (docs: [[session-end-save-staged-blindness-2026-12-15]])" >&2
+
+        # 🔴 2026-12-16 (doc §5): 「言う」だけでは座礁は解けない — 12-15 の修理後も 12-14/12-15
+        # の成果物が同じ index に積まれた (しかも座礁 checkout の hook ファイル自体が stale で
+        # 修理が走っていなかった)。**座礁 main** (origin/main が HEAD の祖先でない = step 3 の
+        # push が落ちる状態) では、pre-commit の拒否は stale な作業木の **時変 ERROR** (失効
+        # waiver / queue SLA) であって KB 内容の拒否ではない。index の内容を `write-tree` →
+        # `commit-tree` で **patch 運搬体 (carrier)** にし、step 3 と同じ公開面 (`kb-rescue/`
+        # ref、同じ KB-only 履歴検査) へ退避する。畳むのは cron の tools/kb_rescue_fold.py
+        # (fresh clone の origin/main 上で `git apply --3way`、行頭 marker 検査、CI が検証 =
+        # 検証は carrier ではなく fold 側で行われる)。carrier は **前回の carrier に鎖で繋ぐ**
+        # (ローカル ref refs/kb-carrier/last) — fold が見る diff が増分だけになり、累積 patch が
+        # 「追加行の 95% は既に target にある」= PRESENT と誤読されて増分を落とすのを防ぐ。
+        # 非 stale な main での拒否 (= 内容そのものの問題) は従来どおり何も公開しない。
+        BRANCH_NOW="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo HEAD)"
+        git fetch --quiet origin main >/dev/null 2>/dev/null || true
+        if [[ "$BRANCH_NOW" == "main" ]] && ! git merge-base --is-ancestor origin/main "$HEAD_BEFORE" 2>/dev/null; then
+            CARRIER_PARENT="$HEAD_BEFORE"
+            LAST_CARRIER="$(git rev-parse -q --verify refs/kb-carrier/last 2>/dev/null || echo '')"
+            # 前回 carrier が今の HEAD の子孫のときだけ鎖にする (user が main を reset したら HEAD から)
+            if [[ -n "$LAST_CARRIER" ]] && git merge-base --is-ancestor "$HEAD_BEFORE" "$LAST_CARRIER" 2>/dev/null; then
+                CARRIER_PARENT="$LAST_CARRIER"
+            fi
+            TREE="$(git write-tree 2>/dev/null || echo '')"
+            if [[ -z "$TREE" ]]; then
+                echo "   carrier: write-tree failed (unmerged index?) — 退避しない" >&2
+            elif git diff --quiet "$CARRIER_PARENT" "$TREE" 2>/dev/null; then
+                echo "   carrier: 前回 carrier ${CARRIER_PARENT:0:9} から新規内容なし — 退避しない" >&2
+            else
+                CARRIER="$(git commit-tree "$TREE" -p "$CARRIER_PARENT" -m "${KB_COMMIT_SUBJECT} [carrier]
+
+KB work stranded in the stale local main index (pre-commit blocked on HEAD ${HEAD_BEFORE:0:9}).
+Patch carrier built with write-tree/commit-tree for tools/kb_rescue_fold.py; never a commit on main.
+
+Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>" 2>/dev/null || echo '')"
+                kb_only_unpublished_history "$CARRIER"
+                if [[ -z "$CARRIER" ]] || [[ "$MIXED" == "1" ]]; then
+                    echo "   carrier: 非 KB パスが混在 (index に非 KB の staged がある: git diff --cached --name-only) か検査不能 — 退避しない" >&2
+                else
+                    RESCUE="kb-rescue/main-${TODAY}-${CARRIER}"
+                    if git push origin "${CARRIER}:refs/heads/${RESCUE}" >/dev/null 2>/dev/null; then
+                        git update-ref refs/kb-carrier/last "$CARRIER" >/dev/null 2>/dev/null || true
+                        CARRIER_PUSHED=1
+                        echo "   carrier ${CARRIER:0:9} (parent ${CARRIER_PARENT:0:9}) → origin/${RESCUE} へ退避した (KB Rescue Fold cron が畳む; index は staged のまま = 唯一のコピー)" >&2
+                    else
+                        echo "   carrier push failed — staged のまま (次 run が再試行)" >&2
+                    fi
+                fi
+            fi
+        fi
     fi
 fi
 
@@ -96,7 +191,11 @@ else
     elif [[ "$COMMITTED_THIS_RUN" != "1" ]]; then
         # このランは何もコミットしていない ⇒ 退避すべき新規 KB work は無い。
         # 既存の local-only 履歴を勝手に publish しない (Codex P1, PR #276)。
-        echo "⚠️  KB push to main failed — 本ランの新規 KB コミットは無いので退避しない" >&2
+        if [[ "$CARRIER_PUSHED" == "1" ]]; then
+            echo "⚠️  KB push to main failed — 本ランの KB work は carrier として退避済み (上記)" >&2
+        else
+            echo "⚠️  KB push to main failed — 本ランの新規 KB コミットは無いので退避しない" >&2
+        fi
     else
         # 🔴 **退避 ref に載るのが「hook が作った KB コミットだけ」であることを
         # 確認する** (Codex P1, PR #276)。`HEAD:refs/heads/...` は HEAD の履歴を
@@ -111,43 +210,7 @@ else
         # この repo は並行エージェント前提なので実在のリスク
         # (MEMORY feedback_concurrent_agent_repo_hazard)。以後 VALIDATED のみを使う。
         VALIDATED="$(git rev-parse HEAD 2>/dev/null || echo '')"
-        UNPUBLISHED="$(git rev-list origin/main.."$VALIDATED" 2>/dev/null || echo FAIL)"
-        [[ -z "$VALIDATED" ]] && UNPUBLISHED=FAIL
-        MIXED=0
-        if [[ "$UNPUBLISHED" == "FAIL" ]]; then
-            MIXED=1                     # 比較できない = 検査不能 ⇒ 公開しない
-        else
-            for C in $UNPUBLISHED; do
-                SUBJ="$(git log -1 --format=%s "$C" 2>/dev/null || echo '')"
-                case "$SUBJ" in
-                    "auto: KB session-end save"*) ;;
-                    *) MIXED=1; break ;;
-                esac
-                # KB 以外のパスに触っていないことも確認する (subject は自称)。
-                #
-                # 🔴 **パイプで書いてはいけない** (Codex P1, PR #276)。
-                # `git diff-tree ... | grep -qv '^knowledge-base/'` は、非 KB パスが
-                # 早い位置にあり後続 KB パスがパイプバッファを埋めるほど多いとき、
-                # `grep -q` が先に exit して `git` が **SIGPIPE (141)** を受ける。
-                # このスクリプトは `pipefail` なのでパイプライン status が 141 =
-                # 非ゼロになり、**`if` は偽** ⇒ **混在履歴を「KB だけ」と判定して
-                # publish する** = ガードが存在意義そのものの場面で反転する
-                # (本セッションで実際に作ってしまった 3,568 files の混在コミットが
-                # まさにこの形)。⇒ パイプを使わず変数に取ってシェルで走査する。
-                PATHS="$(git diff-tree --no-commit-id --name-only -r "$C" 2>/dev/null || echo '')"
-                if [[ -z "$PATHS" ]]; then
-                    MIXED=1; break          # 検査不能 ⇒ 公開しない
-                fi
-                while IFS= read -r F; do
-                    [[ -z "$F" ]] && continue
-                    case "$F" in
-                        knowledge-base/*) ;;
-                        *) MIXED=1 ;;
-                    esac
-                done <<< "$PATHS"
-                [[ "$MIXED" == "1" ]] && break
-            done
-        fi
+        kb_only_unpublished_history "$VALIDATED"
         if [[ "$MIXED" == "1" ]]; then
             echo "⚠️  KB push to main failed — local-only 履歴に非 KB コミットが混在するため退避しない (公開は手動判断: git log origin/main..HEAD)" >&2
         else

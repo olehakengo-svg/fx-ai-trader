@@ -374,13 +374,22 @@ def test_the_push_refspec_source_is_a_pinned_sha_not_symbolic_head():
             "the refspec source must be a pinned sha, not symbolic HEAD — "
             "otherwise a concurrent commit is published instead of the "
             "validated history")
-        assert source == "${VALIDATED}", f"unexpected refspec source {source!r}"
+        # 2026-12-16: the carrier push (step 2, stale main) names the commit-tree
+        # result, which is a sha by construction and never on a branch.
+        assert source in ("${VALIDATED}", "${CARRIER}"), f"unexpected refspec source {source!r}"
 
-    # And VALIDATED must be captured before rev-list inspects the history,
-    # otherwise pinning it buys nothing.
+    # And VALIDATED must be captured before the history is inspected,
+    # otherwise pinning it buys nothing.  Since 2026-12-16 the inspection lives
+    # in kb_only_unpublished_history(), which must inspect the sha it is handed
+    # (its own local VALIDATED), not HEAD.
     assert body.index("VALIDATED=\"$(git rev-parse HEAD") < body.index(
-        "git rev-list origin/main.."), (
+        'kb_only_unpublished_history "$VALIDATED"'), (
         "the sha must be pinned BEFORE the history is inspected")
+    fn = body.index("kb_only_unpublished_history() {")
+    fn_body = body[fn:fn + 1200]
+    assert 'local VALIDATED="$1"' in fn_body
+    assert 'git rev-list origin/main.."$VALIDATED"' in fn_body
+    assert "rev-parse HEAD" not in fn_body, "the guard must not re-read symbolic HEAD"
 
 
 def test_a_concurrent_non_kb_commit_is_still_never_published(repo):
@@ -514,3 +523,151 @@ def test_blocked_commit_is_reported_with_its_reason_and_work_stays_staged(repo):
         "nothing was committed, so nothing may be published")
     assert "knowledge-base/mine.md" in _git(work, "diff", "--cached", "--name-only").stdout, (
         "the staged work is the only copy and must be left in the index for the next run")
+
+
+# 2026-12-16 (session-end-save-staged-blindness-2026-12-15 §5): the 12-15 fix only *said* the
+# commit did not land.  On a STALE local main the pre-commit rejection is a property of the
+# stale tree (an expired SLA waiver that origin has long since extended), not of the KB
+# content — so the staged work must still reach origin.  The hook now builds a write-tree /
+# commit-tree "carrier" (a single-parent commit that is never on any branch) and pushes it
+# to kb-rescue/, where the KB Rescue Fold cron applies it onto origin/main.  Carriers chain
+# on the previous carrier (refs/kb-carrier/last) so each fold sees only the increment.
+
+
+def _blocking_hooks_dir(repo):
+    hooks_dir = os.path.join(repo["root"], "blocking-hooks")
+    os.makedirs(hooks_dir, exist_ok=True)
+    pre_commit = os.path.join(hooks_dir, "pre-commit")
+    with open(pre_commit, "w") as f:
+        f.write("#!/usr/bin/env bash\n"
+                "echo '[pre-commit] Consistency check failed. Commit blocked.'\n"
+                "echo 'queue/some-task.md: 79日滞留 (hard SLA 14日超・waiver なし)'\n"
+                "exit 1\n")
+    os.chmod(pre_commit, 0o755)
+    return hooks_dir
+
+
+def _rescue_refs(remote):
+    return sorted(b for b in _remote_branches(remote) if b.startswith("kb-rescue/"))
+
+
+def _parents(work, sha):
+    return _git(work, "rev-list", "--parents", "-n", "1", sha).stdout.split()[1:]
+
+
+def test_blocked_commit_on_a_stale_main_is_rescued_as_a_carrier(repo):
+    """KNOWN-NG STATE: local main is behind origin AND pre-commit blocks every commit.
+
+    Before 2026-12-16 the hook reported the block and stopped; the work stayed in the
+    index for the next run to fail on again (12-01..12-16, 20th stranding).
+    """
+    work = repo["work"]
+    _advance_origin(repo)                      # stale: origin/main is ahead of HEAD
+    hooks_dir = _blocking_hooks_dir(repo)
+    with open(os.path.join(work, "knowledge-base", "mine.md"), "w") as f:
+        f.write("mine\n")
+    before = _git(work, "rev-parse", "HEAD").stdout.strip()
+
+    res = _run_hook_with_hooks_dir(work, hooks_dir)
+    assert res.returncode == 0, res.stderr
+
+    assert _git(work, "rev-parse", "HEAD").stdout.strip() == before, "HEAD must not move"
+    assert "did NOT land" in res.stderr and "waiver" in res.stderr, res.stderr
+    assert "KB changes auto-committed" not in res.stderr
+    refs = _rescue_refs(repo["remote"])
+    assert len(refs) == 1, f"exactly one carrier ref expected on origin, got {refs}; {res.stderr!r}"
+    carrier = _git(repo["remote"], "rev-parse", refs[0]).stdout.strip()
+    assert carrier != before and refs[0].endswith(carrier), refs
+    # single parent = the stranded HEAD (what kb_rescue_fold.fold_commit requires);
+    # the carrier's diff is exactly the staged KB work, nothing else
+    assert _parents(work, carrier) == [before]
+    assert _git(work, "diff", "--name-only", before, carrier).stdout.split() == [
+        "knowledge-base/mine.md"]
+    assert "[carrier]" in _git(work, "log", "-1", "--format=%s", carrier).stdout
+    # the index keeps the only working copy; the local pointer lets the next run chain
+    assert "knowledge-base/mine.md" in _git(work, "diff", "--cached", "--name-only").stdout
+    assert _git(work, "rev-parse", "refs/kb-carrier/last").stdout.strip() == carrier
+    assert "carrier" in res.stderr and refs[0] in res.stderr, res.stderr
+
+
+def test_a_second_blocked_run_chains_an_incremental_carrier(repo):
+    """Run 2 with nothing new publishes nothing; run 3 with one more file publishes a
+    carrier whose parent is carrier #1 and whose diff is only the new file.
+
+    Cumulative carriers would make kb_rescue_fold read "95% already present" = PRESENT
+    and silently drop the increment — the chain is what keeps the fold incremental.
+    """
+    work = repo["work"]
+    _advance_origin(repo)
+    hooks_dir = _blocking_hooks_dir(repo)
+    with open(os.path.join(work, "knowledge-base", "first.md"), "w") as f:
+        f.write("first\n")
+    assert _run_hook_with_hooks_dir(work, hooks_dir).returncode == 0
+    first_refs = _rescue_refs(repo["remote"])
+    assert len(first_refs) == 1
+    first = _git(repo["remote"], "rev-parse", first_refs[0]).stdout.strip()
+
+    res2 = _run_hook_with_hooks_dir(work, hooks_dir)     # nothing new since carrier #1
+    assert res2.returncode == 0
+    assert _rescue_refs(repo["remote"]) == first_refs, "no new content → no new carrier"
+    assert "新規内容なし" in res2.stderr, res2.stderr
+
+    with open(os.path.join(work, "knowledge-base", "second.md"), "w") as f:
+        f.write("second\n")
+    res3 = _run_hook_with_hooks_dir(work, hooks_dir)
+    assert res3.returncode == 0
+    refs = _rescue_refs(repo["remote"])
+    assert len(refs) == 2, refs
+    newest = [r for r in refs if r not in first_refs][0]
+    second = _git(repo["remote"], "rev-parse", newest).stdout.strip()
+    assert _parents(work, second) == [first], "carrier #2 must chain on carrier #1"
+    assert _git(work, "diff", "--name-only", first, second).stdout.split() == [
+        "knowledge-base/second.md"], "the fold must see only the increment"
+    assert _git(work, "rev-parse", "refs/kb-carrier/last").stdout.strip() == second
+
+
+def test_a_blocked_commit_with_non_kb_staged_work_is_not_rescued(repo):
+    """KNOWN-NG INPUT: someone staged a non-KB file in the shared checkout.
+
+    write-tree would carry it; the KB-only history guard must refuse to publish
+    (the same guard step 3 applies to ordinary rescues)."""
+    work = repo["work"]
+    _advance_origin(repo)
+    hooks_dir = _blocking_hooks_dir(repo)
+    with open(os.path.join(work, "notes.txt"), "w") as f:
+        f.write("not kb\n")
+    _git(work, "add", "notes.txt")
+    with open(os.path.join(work, "knowledge-base", "mine.md"), "w") as f:
+        f.write("mine\n")
+    before = _git(work, "rev-parse", "HEAD").stdout.strip()
+
+    res = _run_hook_with_hooks_dir(work, hooks_dir)
+    assert res.returncode == 0, res.stderr
+    assert _git(work, "rev-parse", "HEAD").stdout.strip() == before
+    assert not _rescue_refs(repo["remote"]), "a carrier with a non-KB path must not be published"
+    assert "非 KB" in res.stderr, res.stderr
+    assert _git(work, "rev-parse", "-q", "--verify", "refs/kb-carrier/last",
+                check=False).returncode != 0, "no pointer without a published carrier"
+    staged = _git(work, "diff", "--cached", "--name-only").stdout.split()
+    assert "knowledge-base/mine.md" in staged and "notes.txt" in staged, "index untouched"
+
+
+def test_a_stale_carrier_pointer_is_ignored_after_main_moved(repo):
+    """If the user resets main (the permanent fix), an old refs/kb-carrier/last that no
+    longer descends from HEAD must not become the parent — the chain restarts at HEAD."""
+    work = repo["work"]
+    _advance_origin(repo)
+    hooks_dir = _blocking_hooks_dir(repo)
+    # a pointer to an unrelated commit (simulates a carrier built on a previous main)
+    unrelated = _git(work, "commit-tree", "HEAD^{tree}", "-m", "old carrier").stdout.strip()
+    _git(work, "update-ref", "refs/kb-carrier/last", unrelated)
+    with open(os.path.join(work, "knowledge-base", "mine.md"), "w") as f:
+        f.write("mine\n")
+    before = _git(work, "rev-parse", "HEAD").stdout.strip()
+
+    res = _run_hook_with_hooks_dir(work, hooks_dir)
+    assert res.returncode == 0, res.stderr
+    refs = _rescue_refs(repo["remote"])
+    assert len(refs) == 1, (refs, res.stderr)
+    carrier = _git(repo["remote"], "rev-parse", refs[0]).stdout.strip()
+    assert _parents(work, carrier) == [before], "parent must be HEAD, not the stale pointer"
