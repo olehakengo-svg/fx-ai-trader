@@ -7095,6 +7095,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 - score_gate での追加弾きが増加している可能性（レジームフィルターが保守側に倒れている場合）
 - gbp_asia_flash_crash ガードは独立ロジックのため継続発動
 
+### 2026-12-16 (Post-London Report)
+| PnL (pips) | **0** |
+| WR | **N/A** |
+- **r2_shadow_demoted_cell** によるブロックがScalp系4戦略で合計**1,570件**（scalp: 571、scalp_eur: 464、scalp_5m: 336、scalp_5m_eur: 218）に達しており、シグナルが発生しても全てセル降格フィルタで遮断されている
+- **rnb_usdjpy:no_signal** が1,177件と最多 — シグナル発生自体が皆無
+- **score_gate**がdaytrade系（1h_eur: 81、audjpy: 78、eurjpy: 76、eur: 72）で合計300件超のブロック
+- **order_bar_dedup**がdaytrade_eurgbp(160件)・daytrade(107件)で稼働中だが約定ゼロ
+| PnL | 0 | 0 |
+| WR | N/A | N/A |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
