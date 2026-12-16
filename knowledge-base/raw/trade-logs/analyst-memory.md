@@ -7105,6 +7105,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 | PnL | 0 | 0 |
 | WR | N/A | N/A |
 
+### 2026-12-16 (Post-NY Report)
+| WR | — |
+| PnL | **+0.0p** |
+### セッション別PnL比較
+| Session | N | WR% | PnL |
+- **最も成績が良かったセッション**: 該当なし（全セッション無執行）
+- **最も成績が悪かったセッション**: 該当なし（同上）
+- **本日合計**: N=0 / WR=— / PnL=0.0
+- `r2_shadow_demoted_cell` の合計はスキャルプ系だけで**2,502件**。Shadow Demotionがシステム全体の執行を事実上抑制している最大要因。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
