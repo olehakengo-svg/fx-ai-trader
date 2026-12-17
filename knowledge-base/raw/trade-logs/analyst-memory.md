@@ -7115,6 +7115,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 - **本日合計**: N=0 / WR=— / PnL=0.0
 - `r2_shadow_demoted_cell` の合計はスキャルプ系だけで**2,502件**。Shadow Demotionがシステム全体の執行を事実上抑制している最大要因。
 
+### 2026-12-17 (Pre-Tokyo Briefing)
+**PnL合計: N/A（トレード 0件）**
+| 戦略 | N | WR | EV | 判定 |
+- **r2_shadow_demoted_cell**（計 3,176件 = scalp系4戦略合算）が最大ブロック群。Scalp系は事実上、降格済みセルによって執行経路が遮断されている状態。
+- **no_signal**（2,071件）はrnb_usdjpyのシグナルエンジンが条件を満たさないまま空振りし続けている。
+- **score_gate**（計 320件）はDT系がスコア閾値を越えられず待機状態。
+- DT系（1h含む）：レジーム情報なしでscore_gateが厳格化されている可能性がある。ATR%ileが低レンジだとトレンドフォロー型DT全般に不利。
+- Scalp系：元々r2_shadow_demoted_cellでブロックされているため、レジームERRORの追加影響は相対的に小さい。
+- rnb_usdjpy：no_signalが2,071件という異常な蓄積はレジームERRORと連動している疑いがある（シグナルエンジンがレジーム情報を参照している場合）。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
