@@ -7125,6 +7125,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 - Scalp系：元々r2_shadow_demoted_cellでブロックされているため、レジームERRORの追加影響は相対的に小さい。
 - rnb_usdjpy：no_signalが2,071件という異常な蓄積はレジームERRORと連動している疑いがある（シグナルエンジンがレジーム情報を参照している場合）。
 
+### 2026-12-17 (Post-Tokyo Report)
+| PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- レジームAPIが**全5ペアでERROR**（EUR_JPY / EUR_USD / GBP_JPY / GBP_USD / USD_JPY）。現在のマーケット状態（ATR%ile・SMA Slope）が不明のまま戦略配分を変更することは、ブラインドフライトに等しい。
+- DD防御が**0.2x発動中**（DD%=10.0%、DD ¥35,922 / 1,315.3p）。資本毀損フェーズでの戦略変更は損失拡大リスクを高める。
+- N蓄積ゼロ（本日約定なし）。統計的根拠なし。
+### 推奨戦略配分
+**NO ACTION推奨**
+3. **scalp系の`r2_shadow_demoted_cell`大量ブロック** — scalp / scalp_eur / scalp_5m系で計3,321件のシャドウ降格ブロック。これは当該セルの実績EVが閾値以下であることを示す。ロンドンで条件が変わっても、シャドウ降格セルの評価はデータ蓄積を要する。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
