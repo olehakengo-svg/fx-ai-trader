@@ -58,6 +58,14 @@ def _qualbar_lines(capsys):
     return [l for l in capsys.readouterr().out.splitlines() if "QUALBAR" in l]
 
 
+@pytest.fixture(autouse=True)
+def _reset_qualbar_state():
+    # QUALBAR dedup は class 属性 (engine 再構築をまたぐ) なので test 間で共有される。
+    UsdjpyCarryDipAccumulator.reset_qualbar_state()
+    yield
+    UsdjpyCarryDipAccumulator.reset_qualbar_state()
+
+
 class TestCarryDipQualbarLogging:
 
     def test_ceiling_block_logs_qualbar_with_breakdown(self, capsys):
@@ -80,6 +88,31 @@ class TestCarryDipQualbarLogging:
         strat.evaluate(ctx)
         strat.evaluate(ctx)
         assert len(_qualbar_lines(capsys)) == 1
+
+    def test_qualbar_logged_once_across_engine_rebuilds(self, capsys):
+        """HourlyEngine は poll 毎に再構築される (instance 状態は毎 tick 消える)。
+
+        本番 2026-12-15 17:00Z bar では同一 closed bar の QUALBAR 行が 18:15〜19:01Z に
+        42 回再記録された (rule:R3 2026-12-17)。fresh instance で同じ bar を再評価しても
+        log は 1 行のまま = dedup 状態が instance ではなく class に住む pin。
+        """
+        ctx = _make_ctx(last_closed_close=161.20)
+        for _ in range(3):
+            UsdjpyCarryDipAccumulator().evaluate(ctx)   # 毎 poll 新 instance
+        assert len(_qualbar_lines(capsys)) == 1
+        # 別 bar (翌 H1) は独立に 1 行出る
+        ctx2 = _make_ctx(last_closed_close=161.20, start="2026-07-21T00:00:00Z")
+        UsdjpyCarryDipAccumulator().evaluate(ctx2)
+        assert len(_qualbar_lines(capsys)) == 1
+
+    def test_qualbar_state_is_bounded(self):
+        """class 状態は上限 _QUALBAR_STATE_MAX で刈られる (長命プロセスで無限成長しない)。"""
+        cap = UsdjpyCarryDipAccumulator._QUALBAR_STATE_MAX
+        for i in range(cap + 10):
+            ctx = _make_ctx(last_closed_close=161.20,
+                            start=f"2026-07-{1 + (i // 24):02d}T{i % 24:02d}:00:00Z")
+            UsdjpyCarryDipAccumulator().evaluate(ctx)
+        assert len(UsdjpyCarryDipAccumulator._qualbar_logged) <= cap
 
     def test_qualifying_bar_emits_and_logs_emit_true(self, capsys):
         """全 filter PASS → Candidate 返却 + QUALBAR emit=True。"""

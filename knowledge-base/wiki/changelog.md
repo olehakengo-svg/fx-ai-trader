@@ -1,5 +1,13 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-17 — registry `carry-dip-supply-drought-watch` 期日 readout: carry_dip×USD_JPY 供給 0 (16.4 d) の全量 = CEILING 159.5 静的壁 (設計)、構造バグ無し / fix(telemetry): QUALBAR per-bar dedup を class 属性化 (同一 bar 42 行再記録の解消、rule:R3) / OANDA 401 継続 (user 専権)
+
+- **構造点検** ([[usdjpy_carry_dip_accumulator]] 12-17 節): `daytrade_1h` tick 継続 / Render `QUALBAR` 行あり (RSI45 下抜け 12-15 17:00Z rsi 42.0 close 161.683、12-16 01:00Z rsi 44.1 close 161.720) が全て `ceiling_pass=False` / yfinance H1 の最終 close<159.5 = 11-30 19:00Z (最終 fill の直前 bar)、以降 RSI45 下抜け 9 回 9/9 壁超、12-17 162.08。12-10 の Poisson P(0) は壁上では estimand 不一致 (訂正)。壁の再設定 / retire = Rule 1 user 決裁点 (上程のみ)。registry deadline 12-31、条件文を「壁下復帰 (a) / 壁上継続 (b)」に書き換え。
+- **fix(telemetry)**: `_last_qualbar_logged` が instance 属性で HourlyEngine の poll 毎再構築に消え、12-15 17:00Z bar の QUALBAR 行が 18:15〜19:01Z に 42 回 → class 属性 `_qualbar_logged` (上限 64、kalman_d7 `_qualbar_logged` と同型、[[t8-week1-gate-breach-2026-07-06]] (engine-reconstruction 2026-07-06))。emit / SL / TP / cooldown 非接触。pin +2。
+- **registry**: `edge-supply-scan-monthly` (第8次 = 12-18 run) / `local-main-staged-kb-carrier-rescue` readout #2 (kb-rescue ref 0 本 = index tree == carrier tree で新規内容なし、設計どおり。自動経路の初実弾 = 12-17 06:31Z wiki-daily の Stop hook、判定 12-18)。
+- **OANDA 401**: 12-17 06:32Z heartbeat error 同文、`nav_at` null、open live 0 → 初出 12-12 15:26Z から **111 h** (user 専権、不変)。
+- live 経路・engine 挙動 不変 (telemetry + tests + KB のみ)。詳細: [[2026-12-17-session]]
+
 ## 2026-12-16 — 座礁 KB 救出 #2 (12-14 / 12-15 wiki-daily 成果物 9 ファイル +274 を carrier 鎖で fold) / fix(hook): `session-end-save.sh` が stale main で pre-commit に拒否されたら index を carrier として `kb-rescue/` へ自動退避 (rule:R3) / 12-15 の修理は座礁 checkout の hook ファイルが stale で一度も走っていなかった → 主 checkout の hook ファイルを origin 版に差し替え / OANDA 401 継続 85.1h (user 専権)
 
 - **座礁 21 例目** ([[session-end-save-staged-blindness-2026-12-15]] §5): 主 checkout の staged が 34 → 37 ファイル (12-14 trade-log 75 行 + 12-15 trade-log 70 行 (untracked) + sessions stub 3)。前回 carrier `e4bd521ba` に鎖で繋いだ carrier `b55743b2b` (増分 10 ファイル +300、非 KB 0) を `kb_rescue_fold.py --limit 1` で FOLDED → `3ccd37ff6` 9 ファイル +274 −2 (index.md「現在:」行 12-15 12:01Z 版 / obs 12 月 +36 / strategies 3)。`refs/kb-carrier/last` を seed。

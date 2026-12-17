@@ -1,5 +1,12 @@
 # FX AI Trader - Changelog
 
+## 2026-12-17 — fix(telemetry): carry_dip QUALBAR の per-bar dedup を class 属性化 (engine 再構築で instance 状態が毎 tick 消え、同一 bar に 42 行再記録) + registry `carry-dip-supply-drought-watch` 期日 readout = 供給 0 は CEILING 159.5 静的壁で全量説明、構造バグ 0 (rule:R3、autopilot)
+
+- **readout**: 11-30 20:02Z 以降 carry_dip×USD_JPY の demo 行 0 (16.4 d)。Render QUALBAR 行は出ている (RSI45 下抜け 12-15 17:00Z / 12-16 01:00Z) が全て `ceiling_pass=False`。yfinance H1: 最終 close<159.5 = 11-30 19:00Z、以降 RSI45 下抜け 9 回 9/9 壁超 (close 160.50〜161.72)、12-17 162.08 ⇒ 07-02 dormancy の再来 = 設計どおり。12-10 の Poisson 評価は壁上では estimand 不一致 (訂正)。壁の再設定 / retire は Rule 1 (user 決裁点、上程のみ)。registry 12-17 → 12-31 ([[usdjpy_carry_dip_accumulator]] 12-17 節)
+- **fix** `strategies/hourly/usdjpy_carry_dip_accumulator.py`: `_last_qualbar_logged` (instance) → `_qualbar_logged` (class、上限 64、kalman_d7 と同型、[[t8-week1-gate-breach-2026-07-06]] (engine-reconstruction 2026-07-06) 既知族)。emit / SL / TP / cooldown 非接触 (cooldown は BT 対称性のため instance のまま)。tests `tests/test_carry_dip_qualbar_logging.py` pin +2 (fresh instance ×3 で 1 行 / 上限)
+- **registry**: `edge-supply-scan-monthly` 12-17 note (第8次は意図実行日 12-18 run) / `local-main-staged-kb-carrier-rescue` readout #2 (kb-rescue ref 0 = 新規 staged 内容なし (index tree == carrier tree)、自動経路の初実弾は 12-17 06:31Z 起動の wiki-daily、判定 12-18 へ)
+- **OANDA 401** 継続 (12-12 15:26Z 〜、user 専権) / 詳細: [[2026-12-17-session]]
+
 ## 2026-10-30 — fix(engine): kalman_d7 R2 live stop — pre-reg LOCK 09-01 §R2「LIVE N≥10 ∧ EV<0 → live 停止」成立 (clean live N=12、demo EV −1.71p / broker ≈ −3.0p、両基準負) を code pin で執行 + storm guard enforce 拒否 7 回目 (rule:R2、autopilot)
 
 - **kalman_d7 R2 live stop (registry `t9-kalman-d7-live-n10-ev-check` resolve)**: fill #12 #1346985 (10-29 18:52Z → 20:01Z ON_FILL SL −10.8 / −¥105) で prefix 合算 clean live N=12 (po_dn 11 / ema75 1)。demo Σ −20.5p / EV −1.71p / WR 66.7%、broker realized Σ −¥363 ≈ −3.0p/fill、po_dn 単独 −2.14p / ≈ −2.0p = **4 基準全て負 (estimand 不変、D11 両基準併記と同型)**。連続 3 SL は不成立。LOCK 09-01 の撤退経路 (env `KALMAN_D7_LIVE_ENABLE=0`) は autopilot から変更不可のため、同じ gate を `modules/demo_trader.py` の class pin `_KALMAN_D7_R2_LIVE_STOP = True` (`_kalman_d7_live_eligible` 先頭) で閉鎖。1000u 契約 / bypass set / シグナル / SL / TP 非接触、shadow (UNIVERSAL_SENTINEL) 蓄積継続。`/api/demo/live-enable-flags` `code_pins.KALMAN_D7_R2_LIVE_STOP` 追加。tests `tests/test_kalman_d7_r2_live_stop_2026_10_30.py` 13 pin (pin 解除で env gate 復帰 = 再 live 化 R1 の到達性を含む)。再 live 化は R1 (user 決裁、exit 仕様 (a)/(b) と同時) ([[kalman-d7-r2-live-stop-2026-10-30]] / [[kalman-d7-po-dn-flip]] 10-30 節)
