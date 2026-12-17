@@ -151,12 +151,19 @@ Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>" 2>/dev/null || echo ''
                     echo "   carrier: 非 KB パスが混在 (index に非 KB の staged がある: git diff --cached --name-only) か検査不能 — 退避しない" >&2
                 else
                     RESCUE="kb-rescue/main-${TODAY}-${CARRIER}"
-                    if git push origin "${CARRIER}:refs/heads/${RESCUE}" >/dev/null 2>/dev/null; then
+                    # 🔴 2026-12-17 (doc §6): push の出力を捨てない。12-16 の自動退避は
+                    # 主 checkout の pre-push (`python3 scripts/check.py`、stale 作業木の
+                    # 時変 ERROR) に拒否されていたが、ここが /dev/null だったので
+                    # 「push failed」の理由が 1 日どこにも出なかった (12-15 の commit 出力と同型)。
+                    # 対処は scripts/hooks/git-pre-push.sh (carrier ref のみ check.py 省略)。
+                    if PUSH_OUTPUT="$(git push origin "${CARRIER}:refs/heads/${RESCUE}" 2>&1)"; then
                         git update-ref refs/kb-carrier/last "$CARRIER" >/dev/null 2>/dev/null || true
                         CARRIER_PUSHED=1
                         echo "   carrier ${CARRIER:0:9} (parent ${CARRIER_PARENT:0:9}) → origin/${RESCUE} へ退避した (KB Rescue Fold cron が畳む; index は staged のまま = 唯一のコピー)" >&2
                     else
-                        echo "   carrier push failed — staged のまま (次 run が再試行)" >&2
+                        echo "   carrier push failed — staged のまま (次 run が再試行). Reason (tail):" >&2
+                        printf '%s\n' "$PUSH_OUTPUT" | tail -n 6 >&2
+                        echo "   → 主 checkout の pre-push が check.py で拒否しているなら scripts/hooks/git-pre-push.sh を .git/hooks/pre-push へ install (doc §6)" >&2
                     fi
                 fi
             fi

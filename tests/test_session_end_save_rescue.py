@@ -671,3 +671,71 @@ def test_a_stale_carrier_pointer_is_ignored_after_main_moved(repo):
     assert len(refs) == 1, (refs, res.stderr)
     carrier = _git(repo["remote"], "rev-parse", refs[0]).stdout.strip()
     assert _parents(work, carrier) == [before], "parent must be HEAD, not the stale pointer"
+
+
+# ── 2026-12-17: carrier push が pre-push に拒否される座礁 (doc §6) ──────────────
+
+PRE_PUSH = os.path.join(os.path.dirname(HOOK), "git-pre-push.sh")
+
+
+def _blocking_hooks_dir_with_rejecting_pre_push(repo):
+    """pre-commit が commit を拒否し、pre-push が (stale 作業木の check.py のように) push も拒否する。"""
+    hooks_dir = _blocking_hooks_dir(repo)
+    pre_push = os.path.join(hooks_dir, "pre-push")
+    with open(pre_push, "w") as f:
+        f.write("#!/usr/bin/env bash\n"
+                "echo '❌ 1 エラー検出: queue/some-task.md: 81日滞留 (hard SLA 14日超・waiver なし)'\n"
+                "exit 1\n")
+    os.chmod(pre_push, 0o755)
+    return hooks_dir
+
+
+def test_a_rejected_carrier_push_reports_the_reason(repo):
+    """KNOWN-NG STATE (12-16〜12-17 実機): stale main + pre-commit block + pre-push block.
+
+    12-16 の自動退避は主 checkout の pre-push (`python3 scripts/check.py`) に拒否されていた
+    が、push 出力が /dev/null だったので理由が 1 日どこにも出なかった。push が落ちたら
+    その出力の tail を stderr に出す (12-15 の commit 出力と同じ fail-loud)。
+    """
+    _make_main_behind(repo)
+    work = repo["work"]
+    with open(os.path.join(work, "knowledge-base", "stranded.md"), "w") as f:
+        f.write("stranded\n")
+    r = _run_hook_with_hooks_dir(work, _blocking_hooks_dir_with_rejecting_pre_push(repo))
+    assert r.returncode == 0, r.stderr
+    assert _rescue_refs(repo["remote"]) == [], "push は拒否されたので ref は出ない"
+    assert "carrier push failed" in r.stderr
+    assert "81日滞留" in r.stderr, "pre-push の拒否理由がそのまま読める"
+    assert "git-pre-push.sh" in r.stderr, "対処 (versioned pre-push の install) を指す"
+    # 作業は index に残る (唯一のコピー)
+    assert "knowledge-base/stranded.md" in _git(work, "diff", "--cached", "--name-only").stdout
+
+
+def _run_pre_push(cwd, refs):
+    """git が pre-push に渡す stdin ('<local ref> <local sha> <remote ref> <remote sha>' 行) を模す。"""
+    lines = "".join(f"{l} {'0' * 40} {rmt} {'0' * 40}\n" for l, rmt in refs)
+    return subprocess.run(["bash", PRE_PUSH], cwd=cwd, input=lines,
+                          capture_output=True, text=True, env=_clean_env())
+
+
+def test_the_versioned_pre_push_skips_check_only_for_carrier_refs(repo):
+    """carrier (`refs/heads/kb-rescue/*`) だけの push は check.py を省略して通す。
+
+    それ以外 (main / feature / 混在) は従来どおり check.py を実行する — temp repo には
+    scripts/check.py が無いので exec が失敗して非ゼロ = gate が走ろうとした証拠。
+    """
+    work = repo["work"]
+    r = _run_pre_push(work, [("deadbeef", "refs/heads/kb-rescue/main-2026-12-17-deadbeef")])
+    assert r.returncode == 0, r.stderr
+    assert "check.py skipped" in r.stderr
+
+    r = _run_pre_push(work, [("refs/heads/main", "refs/heads/main")])
+    assert r.returncode != 0, "main の push は check.py が gate (temp repo では見つからず失敗)"
+    assert "check.py skipped" not in r.stderr
+
+    r = _run_pre_push(work, [("deadbeef", "refs/heads/kb-rescue/main-2026-12-17-deadbeef"),
+                             ("refs/heads/main", "refs/heads/main")])
+    assert r.returncode != 0, "混在は省略しない"
+
+    r = _run_pre_push(work, [])
+    assert r.returncode != 0, "ref 0 本 (delete 等) も省略しない"
