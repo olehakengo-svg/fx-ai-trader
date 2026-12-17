@@ -66,6 +66,20 @@ class UsdjpyCarryDipAccumulator(StrategyBase):
     COOLDOWN_BARS = 12        # 同一押し目クラスタを1エントリーに畳む re-entry 抑制 (H1=12h)
     MIN_HISTORY = RSI_LEN + 5
 
+    # QUALBAR per-bar dedup (T7 telemetry) — class 属性なのは意図的。
+    # HourlyEngine は poll 毎 (~65s) に再構築されるため instance 属性は毎 tick 消え、
+    # 本番では同一 closed bar に対し QUALBAR 行が ~55 回再記録されていた
+    # (2026-12-15 17:00Z bar: 18:15〜19:01Z に 42 行、engine-reconstruction 教訓 2026-07-06、
+    # kalman_d7 `_qualbar_logged` と同型、rule:R3 2026-12-17)。class object は process 内で
+    # 持続するので同一 bar 1 行に抑えられる。cooldown (`_last_emit_ts`) は意図的に
+    # instance のまま = BT ハーネスも bar 毎再構築で対称 (live だけ効かせると非対称)。
+    _qualbar_logged: dict = {}
+    _QUALBAR_STATE_MAX = 64
+
+    @classmethod
+    def reset_qualbar_state(cls) -> None:
+        UsdjpyCarryDipAccumulator._qualbar_logged.clear()
+
     # BOJ/Fed イベント遮断窓 (UTC)
     _BLACKOUT_START = pd.Timestamp("2026-06-15T00:00:00", tz="UTC")
     _BLACKOUT_END = pd.Timestamp("2026-06-18T00:00:00", tz="UTC")
@@ -74,7 +88,6 @@ class UsdjpyCarryDipAccumulator(StrategyBase):
         super().__init__(*args, **kwargs)
         self._last_emit_bar_ts: dict = {}
         self._last_emit_ts = None  # re-entry cooldown anchor
-        self._last_qualbar_logged = None  # QUALBAR log per-bar dedup (T7 telemetry)
 
     def evaluate(self, ctx: SignalContext) -> Optional[Candidate]:
         sym = ctx.symbol.upper().replace("=X", "").replace("/", "").replace("_", "")
@@ -140,8 +153,14 @@ class UsdjpyCarryDipAccumulator(StrategyBase):
         emit_expected = ceiling_pass and blackout_pass and dedup_pass and cooldown_pass
 
         # QUALBAR log: 同一 closed bar への再 poll では重複させない
-        if self._last_qualbar_logged != bar_id:
-            self._last_qualbar_logged = bar_id
+        # (engine 再構築をまたいでも抑止するため class 属性で持つ)
+        qualbar_key = (str(ctx.symbol), str(bar_id))
+        qualbar_state = UsdjpyCarryDipAccumulator._qualbar_logged
+        if qualbar_key not in qualbar_state:
+            qualbar_state[qualbar_key] = True
+            if len(qualbar_state) > self._QUALBAR_STATE_MAX:
+                for k in list(qualbar_state)[: self._QUALBAR_STATE_MAX // 2]:
+                    qualbar_state.pop(k, None)
             # print() 必須: 本番 (gunicorn) は logging handler 未設定で INFO が破棄される
             # (app.py 2026-07-02 コメント参照。logger.info 時代は T7 E2E 検証が構造的に不可能だった)
             print(

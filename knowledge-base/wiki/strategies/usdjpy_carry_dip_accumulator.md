@@ -11,6 +11,14 @@
 
 ## ⚪ 2026-12-10 更新 (autopilot 07:0xZ): **11-30 20:02Z fill (+2.0p、N 22 live 行 / window 09-17〜) 以降 demo 行 0 本 = 9.4 日 — 1000u min-lot bypass セルとして唯一 cadence を持つ本セルの供給ゼロが LIVE 無約定 179h の供給側成分。cadence 2.0 本/週 (10-01〜、20 本 / 10 週) に対し Poisson P(0) ≈ 0.07〜0.15 でまだ異常でない。registry `carry-dip-supply-drought-watch` (12-17) が供給生存だけを読む (outcome 非読込)。gate 側 (5000u セル 27 件 agg_kelly 遮断) は [[live-silence-decomposition-agg-kelly-gate-2026-12-10]]**
 
+## 🔴 2026-12-17 更新 (autopilot 06:4xZ、registry `carry-dip-supply-drought-watch` 期日 readout、rule:R3): **供給 0 (11-30 20:02Z 以降 16.4 d) の全量 = CEILING 159.5 静的壁 (設計)、構造バグ無し = 07-02 dormancy の再来**
+
+- **signal 経路の点検結果** (registry condition の 6 項目): `daytrade_1h` mode tick 継続 (同 mode の donchian 行 12-16 08:12Z) / Render app log に `[usdjpy_carry_dip_accumulator] QUALBAR` 行あり = RSI(14) 45 下抜けトリガーは**起きている** (12-15 17:00Z bar `rsi=42.0 close=161.683` / 12-16 01:00Z bar `rsi=44.1 close=161.720`) が **全て `ceiling_pass=False`**、blackout / dedup / cooldown は True。env / `_usdjpy_carry_dip_live_eligible` は不変 (LIVE 送信は別途 OANDA 401 で物理停止中だが、本件は shadow 行も 0 なので 401 では説明できない = 12-16 の読みどおり)。
+- **価格側**: yfinance H1 で USD_JPY の最終 close < 159.5 = **11-30 19:00Z** (= 最終 fill 20:02Z の直前 bar)。12-01 以降は日次 min 159.59 → 12-17 162.08 で壁の上に連続滞在。11-30 21Z 以降の RSI45 下抜けは **9 回** (12-02 23Z / 12-03 08Z / 12-04 13Z・18Z / 12-07 07Z / 12-10 01Z / 12-11 07Z / 12-15 17Z / 12-16 01Z) で close 160.50〜161.72 = **9/9 が壁超** ⇒ 壁が無ければ 9 候補 (cooldown 12h で 12-04 の 2 本は 1 本に畳まれ 8)。
+- **統計の訂正**: 12-10 の Poisson P(0) 評価 (cadence 2.0 本/週) は「dip-in-range が起きる」前提の推定量で、壁上滞在中は無効 (estimand 不一致)。「異常か否か」ではなく「設計どおり dormant」。
+- **副次発見 → R3 修理 (本 PR)**: QUALBAR 行が同一 closed bar に ~65 s 毎に再記録されていた (12-15 17:00Z bar: 18:15〜19:01Z に **42 行**)。原因 = per-bar dedup `_last_qualbar_logged` が instance 属性で、HourlyEngine が poll 毎に再構築されるため毎 tick 消える ([[t8-week1-gate-breach-2026-07-06]] (engine-reconstruction 2026-07-06) 2026-07-06 の既知族、kalman_d7 は `_qualbar_logged` class 属性で既に対処済)。class 属性化 (上限 64、pin 2: fresh instance ×3 で 1 行 / 上限) = telemetry のみ、emit / SL / TP / cooldown 非接触。**cooldown は意図的に instance のまま** = BT ハーネスも bar 毎再構築で対称 (live だけ効かせると BT/Live 非対称)。
+- 🔴 **user 決裁点 (Rule 1、autopilot は上程のみ)**: thesis「155〜160.7 レンジ + 159.5 壁」は 12-01 以降 **2 回目の失効** (1 回目 06-03〜08-19、市場 161〜162.8)。07-02 の『hold』は 08-20 の市場復帰で結果的に正解だったが、今回も同じ経路を仮定する根拠は無い。選択肢: (a) hold (現状、壁下復帰まで dormant、clean live N=30 到達済みの D11 判定材料は不変) (b) 壁の再設定 (= パラメータ変更、365d BT + Bonferroni + pre-reg 改定が必要、カーブフィッティング禁止に抵触しやすい) (c) retire。registry 期日 12-17 → **12-31** (壁上滞在日数を記録して +14 日 roll、再点検は `ceiling_pass=True ∧ emit=False` が出た時のみ)。
+
 ## Live 実績 (post-cutoff 2026-04-08〜, is_shadow=0) — **2026-09-16 更新 (demo 側は 09-14 と bit-flat、broker 側を 11 fill 全数で掘り直した) / 2026-09-22 更新 (broker 実測行を 14/14 突合値に置換、[[carry-dip-broker-reconcile-2026-09-22]])** / **2026-09-25 更新 (N 14→16、#893195 / #893201 の 2 本 SL_HIT、[[2026-09-25]] 発見 1)**
 
 | 基準 | N | W/L/BE | WR (as reported) | decided WR | PnL | EV/trade |
