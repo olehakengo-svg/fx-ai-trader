@@ -12,24 +12,24 @@
   "files": {
     "jgb_yields": {
       "path": "data/external/rate_anchor/jgb_yields.csv",
-      "rows": 3408,
+      "rows": 3409,
       "date_min": "2013-01-04",
-      "date_max": "2026-12-15",
-      "sha256": "a513ccc5fee95eb7a10ec3b25cd9474c233a8336dd3135c0ee4144b21439a0d3"
+      "date_max": "2026-12-16",
+      "sha256": "ab122b5fc7ffb6a29977e5c356adab305aafb72f8f290a91b158d6d04b0524da"
     },
     "us_treasury_yields": {
       "path": "data/external/rate_anchor/us_treasury_yields.csv",
-      "rows": 3637,
+      "rows": 3638,
       "date_min": "2013-01-01",
-      "date_max": "2026-12-15",
-      "sha256": "a08e50dd3994b82115d06bd3f8662513faace8616bb6da5d3732df9eec896c7c"
+      "date_max": "2026-12-16",
+      "sha256": "4dcc59767d2010b3d887fffd67ed63e068dec90f645f486772f5bca74e494ad8"
     },
     "zn_f_daily": {
       "path": "data/external/rate_anchor/zn_f_daily.csv",
-      "rows": 858,
+      "rows": 859,
       "date_min": "2024-02-18",
-      "date_max": "2026-12-16",
-      "sha256": "ba4d2c027a06c462d2013c4c54324188c24a7cd528772b1bf219404c49f1fb1a"
+      "date_max": "2026-12-17",
+      "sha256": "17c552027d5b242bc6bb6a5ed7381c42563cabdbe06fb603f294a791a862db47"
     }
   }
 }
