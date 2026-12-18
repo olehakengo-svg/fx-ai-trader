@@ -7175,6 +7175,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 - 50件のトレードシグナルが発生したが、OANDA送信はゼロ。
 - Block主因：`shadow_tracking`（14件）、`shadow_tracking(promo_block:pair_demoted)`（4件）、`agg_kelly=-0.223<0`（2件）。
 
+### 2026-12-18 (Pre-Tokyo Briefing)
+| PnL合計 | **¥0** |
+| 全体WR | **N/A** |
+| 戦略 | N | WR | EV | 判定 |
+> Fidelity Cutoff（2026-04-08Z）以降、有効トレードゼロ。N/WR/EVの算出不可。昇格・降格判定の対象なし。Sentinel N蓄積進捗：**0/30（0%）**。
+- OANDA API 401問題の復旧確認（ユーザー専権）
+- レジームAPI ERRORが解消されているか次回取得時に確認
+- 上記が解消されない限り、約定・PnLデータは引き続き蓄積されない
+Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_tracking`系——昇格条件（N≥30 & EV≥1.0）を満たしたペアが存在しないことを示す。`pair_demoted`（4件）・`auto_demoted`（2件）はペアレベルで降格済みのため、仮にN/EV条件を満たしても本番転送されない状態。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
