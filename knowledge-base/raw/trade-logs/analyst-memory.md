@@ -7165,6 +7165,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 - `no_signal`が1,677件に達した`rnb_usdjpy`はレジームERROR環境での動作として記録
 - OANDA転送は現状`pair_demoted`ブロックが継続する限り0%が続く見込み
 
+### 2026-12-18 (Pre-Tokyo Briefing)
+| PnL合計 | データなし（Cutoff後トレード 0件） |
+| 全体WR | 計算不能（N=0） |
+| 戦略 | N | WR | EV | ステータス |
+- Cutoff後にトレードが一件も記録されていない。モードはほぼ全てONだが、**block_countsが大量に発生**しており、エントリー経路が実質的に遮断されている。
+- 主要block要因（上位5件を精査）:
+- `gbp_asia_flash_crash`（EURGBP:26件、GBPJPY:20件）：アジア時間のGBP系フラッシュクラッシュ防御が作動 → **GBP系の価格変動が防御閾値を超えていた**ことを示す。
+- 50件のトレードシグナルが発生したが、OANDA送信はゼロ。
+- Block主因：`shadow_tracking`（14件）、`shadow_tracking(promo_block:pair_demoted)`（4件）、`agg_kelly=-0.223<0`（2件）。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
