@@ -670,6 +670,14 @@ def test_registry_automation_packet_triggers_wired():
     assert "intervention-watch" in t["message"]
     assert "statement-ladder-foundation-readiness" in t["message"]
 
+    # 2026-12-18 第8次: 月次 cadence は維持され、次期日は第9次 (2027-01-15 意図、
+    # 前日規則) 以降。#29 dense PASS の後段は user 決裁点のまま後継 entry で
+    # 機械催促される (無回答既定 (b) は autopilot が書き換えない)。
+    assert t["deadline"] >= "2027-01-14"
+    r2 = triggers["adhoc-scan-29-dense-pass-r1-disposition-r2"]
+    assert r2["type"] == "deadline_info" and r2["active"] is True
+    assert "(b)" in r2["message"] and "(c)" in r2["message"]
+
 
 # ── 到達経路 (reachability) — 2026-08-19 ────────────────────────────
 # 背景: info/conditional_info が「常時 WATCHING」ハードコードで、条件が

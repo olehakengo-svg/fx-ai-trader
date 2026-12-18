@@ -1,5 +1,12 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-18 — 外部仮説スキャン第8次: 新規採用 0 (5 周連続、E37〜E41 + データ源 4 件 = C1/C2/C4/C5 で全棄却) / #29 2 周目無回答 = (b) 継続 + 第9次 (c) 既定化を上程 / ECG forward 参加条件 2 セル到達 (look は 2027-01-31 固定) / 運用 readout 3 件 (autopilot、rule:R3 記録のみ)
+
+- **第8次** ([[external-hypothesis-scan-round8-2026-12-18]]): 文献 WebSearch 4 クエリ → E37 (Petrova+ 2026 IJF、LOB 予測力低 = C1+C2 負証拠) / E38 (NBER 35572 = C4) / E39 (BIS Bulletin 124 carry positioning = C4 + E1 同域) / E40 (MUFG LLM 中銀採点 = C5 恒久除外) / E41 (Zeng JFQA 2025 = C4) + データ源 4 件 (FXCM SSI sample / ForexSentimentData / TraderMade / itick) 全棄却。C3 新規出現なし (5 周連続)。入手性 re-check 新規実欠陥 0 (2 周連続): E1 13/13 + Myfxbook logged_in、E12 7/7 (ff_calendar 429 単発回復)、ECG 件数 191/194/33/13/3/10、ZN 16,216 行、mof/intervention/rate-anchor/zn 全 success。既知 MASSIVE 1h 05-15 停滞 (`MASSIVE_API_KEY` 不在) 継続。
+- **裁定**: #29 (b) 2 周目記録 + 後継 registry `adhoc-scan-29-dense-pass-r1-disposition-r2` (2027-01-14、無回答既定 (b) のまま、第9次 (c) 既定化は user 決裁点) / ECG look 2 前倒しなし (pre-reg §5 + P-10)、look 2 分岐 tool 変更 = R3 候補 (別 PR) / (a-1)・U4-3 議題外 (D4 既定 12-01) / U4-(c) RT 実測は OANDA 401 中は実行不能 / 次期日 第9次 2027-01-15 (四半期棚卸し同乗) → deadline **2027-01-14**。
+- **運用 readout (同 PR)**: `local-main-staged-kb-carrier-rescue` readout #3 = `kb-rescue/*` 0 本・fold cron 全 0・staged 40・carrier 不変 → **user 操作待ち** (`cp scripts/hooks/git-pre-push.sh .git/hooks/pre-push` 未実施、期日 12-18 据え置き = TRIGGERED は user 未対応の検知) / `oanda-api-401-token-restore` 129.7 h (6 日目) / `carry-dip-supply-drought-watch` = **PR #423 QUALBAR 1 行化を本番確認** (12-17 09:00Z bar 1 行、close 161.957 壁上継続)。
+- live/tier/lot/Kelly/shadow 構成・凍結 pre-reg 本文に変更なし、outcome 非計算。registry lint 0 件。詳細: [[2026-12-18-session]]
+
 ## 2026-12-17 (2) — fix(hook): 自動 carrier 退避が主 checkout の pre-push (stale 作業木の `check.py`) に拒否されていた → versioned `git-pre-push.sh` (carrier ref のみ省略) + push 失敗理由 fail-loud (rule:R3) / ローカル install は classifier 拒否 = user 操作 1 行
 
 - wiki-daily 12-17 06:31Z run (succeeded 06:51Z) 後も `kb-rescue/*` 0 本、成果物 unstaged。hook 手動実行 (13 s) = `git add` 39 → pre-commit 拒否 → carrier → **`carrier push failed`**。push 再現: `.git/hooks/pre-push` = `python3 scripts/check.py` が stale 作業木の失効 waiver ERROR で拒否 (`error: failed to push some refs`)。「stale には届かない」3 例目 ([[session-end-save-staged-blindness-2026-12-15]] §6)。
