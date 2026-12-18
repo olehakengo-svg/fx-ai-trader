@@ -7185,6 +7185,16 @@ OANDA転送率0%の構造的理由は明確：**全シグナルがShadow段階�
 - 上記が解消されない限り、約定・PnLデータは引き続き蓄積されない
 Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_tracking`系——昇格条件（N≥30 & EV≥1.0）を満たしたペアが存在しないことを示す。`pair_demoted`（4件）・`auto_demoted`（2件）はペアレベルで降格済みのため、仮にN/EV条件を満たしても本番転送されない状態。
 
+### 2026-12-18 (Post-NY Report)
+| PnL | **±0.0 pip** |
+### セッション別PnL比較
+| Session | N | WR% | PnL |
+- **本日合計**: N=0、PnL=0、WR=未定義
+- **最良セッション**: なし（全セッション同率ゼロ）
+- **最悪セッション**: なし（同上）
+| 🟡 **高** | **OANDA転送率0%継続** — シャドウ昇格基準（N≥30 & EV≥1.0）到達戦略ゼロ | OANDA bridge status |
+## ⚠️ NO ACTION推奨
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
