@@ -1,5 +1,11 @@
 # Changelog — バージョン別変更と評価基準日
 
+## 2026-12-19 — feat(tool): ECG forward ハーネスに second look 分岐 (`--look 2`、cutoff 2027-01-31、date gate、全セル N<150 なら family クローズ) を追加 (rule:R3、estimand 不変) / 運用 readout 2 件 (OANDA 401 156.8 h、座礁 23 例目)
+
+- **look 2 分岐** ([[equity-curve-shadow-gating-explore-prereg-2026-08-03]] §11.1 追記、registry `ecg-forward-second-look` の前提条件): `tools/equity_curve_gating_explore.py --look {1,2}` — look 2 = outcomes `entry_time [2026-08-04, 2027-01-31)`、2027-01-31 より前は exit 2 (peeking 拒否)、n_perm 10,000 床・seed・primary・4 cells・K{5,10,20}・α=0.05/12・行フィルタ・dedup・epoch 層化は不変 (epoch 導出の `--until` のみ cutoff 連動)。全セル N<150 → `UNDERPOWERED-CLOSE (… no third look)` (§5 の 1 回限り規定を文字列で固定)。raw JSON に `look` / `look_date` / `forward_window`、report 表題 `second look`。`--look 1` 既定の挙動・verdict 文字列は不変。pin `tests/test_ecg_forward_look2_branch.py` 8 本 (合成 sqlite 1 行・検定ゼロ・git/本番非接触)。**統計は計算していない** (P-10) — 期日執行 (2027-01-31 以降、新規 snapshot + sha256 → 単一実行 → §11.2 / 台帳 #22) は別 run。
+- **運用 readout (同 PR)**: `oanda-api-401-token-restore` = heartbeat error 同文 / nav_at null / open 0、初出 12-12 15:26Z から **156.8 h (7 日目、土曜閉場中)**、trade-monitor 12-18 3 run success (user 専権、非接触) / `local-main-staged-kb-carrier-rescue` readout #4 = `kb-rescue/*` 0 本 (予測 (k') 的中)、fold cron 2 run success 全 0、staged 40 → **42** (12-18 wiki-daily = **座礁 23 例目**)、`cp … .git/hooks/pre-push` 再試行 → classifier 拒否 2 回目 = user 操作 1 行のまま。
+- live/tier/lot/Kelly/shadow 構成・凍結 pre-reg 本文の値に変更なし。registry lint 0 件。詳細: [[2026-12-19-session]]
+
 ## 2026-12-18 — 外部仮説スキャン第8次: 新規採用 0 (5 周連続、E37〜E41 + データ源 4 件 = C1/C2/C4/C5 で全棄却) / #29 2 周目無回答 = (b) 継続 + 第9次 (c) 既定化を上程 / ECG forward 参加条件 2 セル到達 (look は 2027-01-31 固定) / 運用 readout 3 件 (autopilot、rule:R3 記録のみ)
 
 - **第8次** ([[external-hypothesis-scan-round8-2026-12-18]]): 文献 WebSearch 4 クエリ → E37 (Petrova+ 2026 IJF、LOB 予測力低 = C1+C2 負証拠) / E38 (NBER 35572 = C4) / E39 (BIS Bulletin 124 carry positioning = C4 + E1 同域) / E40 (MUFG LLM 中銀採点 = C5 恒久除外) / E41 (Zeng JFQA 2025 = C4) + データ源 4 件 (FXCM SSI sample / ForexSentimentData / TraderMade / itick) 全棄却。C3 新規出現なし (5 周連続)。入手性 re-check 新規実欠陥 0 (2 周連続): E1 13/13 + Myfxbook logged_in、E12 7/7 (ff_calendar 429 単発回復)、ECG 件数 191/194/33/13/3/10、ZN 16,216 行、mof/intervention/rate-anchor/zn 全 success。既知 MASSIVE 1h 05-15 停滞 (`MASSIVE_API_KEY` 不在) 継続。
