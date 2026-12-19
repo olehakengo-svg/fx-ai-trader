@@ -166,7 +166,7 @@ verdict: GO 3 (実質 2 family = #21/#22) / ADJACENT-BANNED 3 / RISK-ILLUSION 2 
 - **E40 LLM 中銀コミュニケーション採点** (MUFG Research 2026-12-04): ❌ **C5 恒久除外** (pipeline §3 C5-(2)) + sell-side 再現不能
 - **E41 carry/momentum × global rate vol** (Zeng 2025, JFQA 60(2)、18 ヶ月窓の下限近傍): ❌ **C4** + #31 同型 — #31 差分節に参照追記 (E34 / Kılıç と同列)
 - **データ源**: FXCM MarketData SSI 1 ヶ月サンプル (EULA 個人、2018) ❌ C2 (E1 同域) + 蓄積不可 / ForexSentimentData.com ❌ C2 + 未検証 / TraderMade order flow ❌ C1 / itick.org tick API ❌ C2 + 未検証 (宣伝記事)
-- **ECG #22 forward (台帳 #22)**: 参加条件 N≥150 に session_time_bias EUR_USD 191 / GBP_USD 194 が到達 (件数のみ、outcome 非読み)。look 2 は cutoff 2027-01-31 固定 (P-10)、他 4 セルはセル単位クローズ見込み。前提の look 2 分岐 tool 変更 (R3) は別 PR
+- **ECG #22 forward (台帳 #22)**: 参加条件 N≥150 に session_time_bias EUR_USD 191 / GBP_USD 194 が到達 (件数のみ、outcome 非読み)。look 2 は cutoff 2027-01-31 固定 (P-10)、他 4 セルはセル単位クローズ見込み。前提の look 2 分岐 tool 変更 (R3) は **2026-12-19 実装済** (`--look 2`、date gate 2027-01-31、全セル N<150 なら `UNDERPOWERED-CLOSE` = 3 回目 look なし、pin 8 本) — 残り = 期日執行のみ
 - **(a-1) / U4-3**: D4 既定 (12-01、上限不定・有償 probe 自動 NO) で議題外。U4-2 未提示 = 起案なし (第6〜8次 不変)
 - **R5 先行列挙 (2027-01-02 判定)**: 11-18 以降の本台帳 commit 1 件 (第7次 triage) / registry 追加 id 13 件に起草・LOCK・新 family 行 **0 件**
 - **WIP 会計 (12-18)**: 着手可能 0 (5 周連続) / 診断 1 (#29 (b) 2 周目) / 時限 3 (E1 12-30 / ECG 2027-01-31 / E12 2027-02-05) / 条件付き 1 (ws3-round4 FX 脚、secret 待ち) / park E23 + family B / 予約 3 (#30〜#32)。枠 0/3 不変

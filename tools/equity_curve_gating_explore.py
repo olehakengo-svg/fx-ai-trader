@@ -25,6 +25,13 @@ Design (frozen):
 Usage (first look, on/after 2026-11-06):
     python3 tools/render_trades_snapshot.py --output <new_snapshot> --limit 100000
     python3 tools/equity_curve_gating_explore.py --snapshot <new_snapshot>
+
+Second look (pre-reg §5 UNDERPOWERED branch, registry ecg-forward-second-look,
+added 2026-12-19 rule:R3 — estimand / cells / K / alpha / m / filters / dedup /
+epoch stratification UNCHANGED; only the outcome cutoff and the date gate):
+    forward window = entry_time [2026-08-04, 2027-01-31); runnable on/after
+    2027-01-31 only; one run; all cells N<150 -> family CLOSED (no third look).
+    python3 tools/equity_curve_gating_explore.py --snapshot <new_snapshot> --look 2
 """
 
 from __future__ import annotations
@@ -43,7 +50,15 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 FIRST_LOOK = "2026-11-06"
 FORWARD_FROM = "2026-08-04"          # outcomes: entry_time >= this
-FORWARD_CUTOFF = "2026-11-01"        # outcomes: entry_time < this
+FORWARD_CUTOFF = "2026-11-01"        # look 1 outcomes: entry_time < this
+SECOND_LOOK = "2027-01-31"           # look 2 date gate (pre-reg §5, 1 回のみ)
+FORWARD_CUTOFF_LOOK2 = "2027-01-31"  # look 2 outcomes: entry_time < this
+LOOK_SPECS = {
+    1: {"label": "first look", "look_date": FIRST_LOOK,
+        "cutoff": FORWARD_CUTOFF},
+    2: {"label": "second look", "look_date": SECOND_LOOK,
+        "cutoff": FORWARD_CUTOFF_LOOK2},
+}
 WARMUP_FROM = "2026-04-08"           # state warm-up history (Fidelity Cutoff)
 
 PRIMARY_CELLS: Tuple[Tuple[str, str, str], ...] = (
@@ -74,12 +89,17 @@ def parse_ts(s: str) -> datetime:
     return datetime.fromisoformat(s)
 
 
-def derive_epochs() -> List[str]:
+def utc_today() -> str:
+    """Date gate clock (UTC date). Separate so tests can pin the gate."""
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def derive_epochs(cutoff: str = FORWARD_CUTOFF) -> List[str]:
     """Frozen rule (pre-reg §4): first-parent merge-commit dates on main
-    touching EPOCH_PATHS within the forward window."""
+    touching EPOCH_PATHS within the forward window [FORWARD_FROM, cutoff)."""
     out = subprocess.run(
         ["git", "log", "--first-parent", "--merges", "--format=%cs",
-         "--since", FORWARD_FROM, "--until", FORWARD_CUTOFF,
+         "--since", FORWARD_FROM, "--until", cutoff,
          "origin/main", "--"] + list(EPOCH_PATHS),
         capture_output=True, text=True, cwd=str(REPO_ROOT), check=True)
     return sorted(set(out.stdout.split()))
@@ -94,7 +114,8 @@ def epoch_of(entry_iso: str, boundaries: List[str]) -> int:
     return e
 
 
-def load_cell_trades(cur, cell, boundaries) -> List[dict]:
+def load_cell_trades(cur, cell, boundaries,
+                     cutoff: str = FORWARD_CUTOFF) -> List[dict]:
     mode, etype, inst = cell
     rows = cur.execute(
         """SELECT entry_time, exit_time, pnl_pips, direction
@@ -107,7 +128,7 @@ def load_cell_trades(cur, cell, boundaries) -> List[dict]:
              AND COALESCE(instrument,'')=?
              AND entry_time >= ? AND entry_time < ?
            ORDER BY entry_time ASC, trade_id ASC""",
-        (mode, etype, inst, WARMUP_FROM, FORWARD_CUTOFF)).fetchall()
+        (mode, etype, inst, WARMUP_FROM, cutoff)).fetchall()
     out = []
     last_kept: Dict[str, datetime] = {}
     for et, xt, pnl, direction in rows:
@@ -129,7 +150,7 @@ def load_cell_trades(cur, cell, boundaries) -> List[dict]:
     return out
 
 
-def live_hole_fraction(cur, cell) -> float:
+def live_hole_fraction(cur, cell, cutoff: str = FORWARD_CUTOFF) -> float:
     mode, etype, inst = cell
     live, = cur.execute(
         """SELECT COUNT(*) FROM demo_trades
@@ -138,7 +159,7 @@ def live_hole_fraction(cur, cell) -> float:
              AND COALESCE(mode,'')=? AND entry_type=?
              AND COALESCE(instrument,'')=?
              AND entry_time >= ? AND entry_time < ?""",
-        (mode, etype, inst, FORWARD_FROM, FORWARD_CUTOFF)).fetchone()
+        (mode, etype, inst, FORWARD_FROM, cutoff)).fetchone()
     shadow, = cur.execute(
         """SELECT COUNT(*) FROM demo_trades
            WHERE status='CLOSED'
@@ -147,7 +168,7 @@ def live_hole_fraction(cur, cell) -> float:
              AND COALESCE(mode,'')=? AND entry_type=?
              AND COALESCE(instrument,'')=?
              AND entry_time >= ? AND entry_time < ?""",
-        (mode, etype, inst, FORWARD_FROM, FORWARD_CUTOFF)).fetchone()
+        (mode, etype, inst, FORWARD_FROM, cutoff)).fetchone()
     total = live + shadow
     return (live / total) if total else 0.0
 
@@ -244,12 +265,21 @@ def main() -> int:
     ap.add_argument("--snapshot", required=True,
                     help="fresh production snapshot (first-look artifact)")
     ap.add_argument("--n-perm", type=int, default=N_PERM)
+    ap.add_argument("--look", type=int, choices=sorted(LOOK_SPECS), default=1,
+                    help="1 = first look (cutoff %s, on/after %s); "
+                         "2 = second look (cutoff %s, on/after %s, one run, "
+                         "all cells N<%d -> family closed)" % (
+                             FORWARD_CUTOFF, FIRST_LOOK, FORWARD_CUTOFF_LOOK2,
+                             SECOND_LOOK, MIN_CELL_N))
     args = ap.parse_args()
+    spec = LOOK_SPECS[args.look]
+    cutoff = spec["cutoff"]
 
-    today = datetime.now(timezone.utc).date().isoformat()
-    if today < FIRST_LOOK:
-        print("ERROR: first look is %s — running earlier is peeking "
-              "(pre-reg §8, P-10 freeze)" % FIRST_LOOK, file=sys.stderr)
+    today = utc_today()
+    if today < spec["look_date"]:
+        print("ERROR: %s is %s — running earlier is peeking "
+              "(pre-reg §8, P-10 freeze)" % (spec["label"], spec["look_date"]),
+              file=sys.stderr)
         return 2
     if args.n_perm < N_PERM:
         print("ERROR: n_perm >= %d required" % N_PERM, file=sys.stderr)
@@ -257,16 +287,16 @@ def main() -> int:
 
     snap = Path(args.snapshot)
     digest = hashlib.sha256(snap.read_bytes()).hexdigest()
-    boundaries = derive_epochs()
+    boundaries = derive_epochs(cutoff)
     db = sqlite3.connect("file:%s?mode=ro" % snap, uri=True)
     cur = db.cursor()
 
     results = []
     for cell in PRIMARY_CELLS:
-        trades = load_cell_trades(cur, cell, boundaries)
+        trades = load_cell_trades(cur, cell, boundaries, cutoff)
         pnl = [t["pnl"] for t in trades]
         n_fwd = sum(1 for t in trades if t["forward"])
-        hole = live_hole_fraction(cur, cell)
+        hole = live_hole_fraction(cur, cell, cutoff)
         us_keep = unique_spaced_indices(trades)
         for k in KS:
             pri = prior_indices(trades, k)
@@ -360,8 +390,14 @@ def main() -> int:
     stat_passes = [r for r in results if r.get("stat_pass")]
     econ_passes = [r for r in results if r.get("econ_pass")]
     all_under = all(r["underpowered"] for r in results)
-    if all_under:
-        verdict = "UNDERPOWERED (all cells N<%d — second look 2027-01-31)" % MIN_CELL_N
+    if all_under and args.look == 1:
+        verdict = "UNDERPOWERED (all cells N<%d — second look %s)" % (
+            MIN_CELL_N, SECOND_LOOK)
+    elif all_under:
+        # pre-reg §5: second look is the one and only re-look; registry
+        # ecg-forward-second-look: 全セル N<150 なら正直クローズ (3 回目 look なし)
+        verdict = ("UNDERPOWERED-CLOSE (all cells N<%d at second look — "
+                   "family closed, no third look)" % MIN_CELL_N)
     elif not stat_passes:
         verdict = "FAIL (primary statistical PASS zero)"
     elif econ_passes:
@@ -369,10 +405,10 @@ def main() -> int:
     else:
         verdict = "STAT-PASS-ONLY (gated book negative)"
 
-    run = {"asof": today,
+    run = {"asof": today, "look": args.look, "look_date": spec["look_date"],
            "prereg": "equity-curve-shadow-gating-explore-prereg-2026-08-03",
            "snapshot": str(snap), "snapshot_sha256": digest,
-           "forward_window": [FORWARD_FROM, FORWARD_CUTOFF],
+           "forward_window": [FORWARD_FROM, cutoff],
            "epoch_boundaries": boundaries,
            "alpha_bonferroni": ALPHA, "m": len(PRIMARY_CELLS) * len(KS),
            "n_perm": args.n_perm, "seed_base": SEED,
@@ -381,11 +417,12 @@ def main() -> int:
            "results": results, "family_verdict": verdict}
     out = REPO_ROOT / "knowledge-base" / "raw" / "bt-results" / (
         "ecg_forward-%s.json" % today)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(run, indent=1))
     md = REPO_ROOT / "reports" / ("ecg-forward-%s.md" % today)
     md.parent.mkdir(parents=True, exist_ok=True)
     if not md.exists():
-        lines = ["# ECG forward first look (#22) — %s" % today, "",
+        lines = ["# ECG forward %s (#22) — %s" % (spec["label"], today), "",
                  "> pre-reg: [[equity-curve-shadow-gating-explore-prereg-"
                  "2026-08-03]] (v2 forward)。m=%d α=%.5f n_perm=%d" % (
                      run["m"], ALPHA, args.n_perm), "",
