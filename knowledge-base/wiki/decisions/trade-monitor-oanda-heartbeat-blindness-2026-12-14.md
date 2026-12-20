@@ -63,6 +63,8 @@
 
 同族 4 件 (12-08 / 12-09 / 12-11 / 本件) の共通形 = **engine 側に SSOT があるのに monitor が読まない / 読む窓が偶然依存**。12-09 の lesson「SSOT を作ったら既存消費者を grep で棚卸し」の棚卸し対象に `status.oanda` が入っていなかった (当時は `freshness_ui` だけを棚卸し)。本 PR で `/api/demo/status` の top-level キー全てを monitor の読み手表 (§4) に載せ、未読キーを明示した: `block_counts` (12-08) / `freshness_ui` (12-09) / `open_trades` (12-10) / `oanda` (本件) が読み済み、**未読 = `strategy_status` / `status_volume_keeper` / `price_shock_rev_auto_demotions` / `sltp_checker_active` / `storm_guard` (oanda 配下)** — これらは別 R3 候補 (読み手が無い SSOT は write-only、MEMORY `project_c1_candidate_readout_hull_funnel_2026_08_24` 型)。
 
+> **訂正 (2026-12-20、[[trade-monitor-engine-ssot-readers-2026-12-20]] §1)**: `storm_guard` は 10-19 (PR #337) から `scripts/anomaly_watcher.py::check_storm_guard` + `scripts/daily_report.py::_build_storm_guard_table` が読んでいた = 「未読」は trade_monitor 限定の話で alert 経路は既存。`status_volume_keeper` は `tools/nav_floor_projection.py` が telemetry として読むが alert 経路は無かった。残り 3 本 (`strategy_status` / `price_shock_rev_auto_demotions` / `sltp_checker_active`) は読み手ゼロ。12-20 に `check_engine_ssots` で 4 本 (storm_guard を除く) に読み手を付けた。
+
 ## 5. 修理 (rule:R3、scripts + tests のみ、engine 非接触)
 
 - `scripts/trade_monitor.py`: `OANDA_SSOT_TAG = "[SSOT:oanda.heartbeat]"`、`SSOT_TAG_PREFIX = "[SSOT:"`、`OANDA_AUTH_ERROR_MARKER = "Insufficient authorization"`、`_hours_since`、`check_oanda_heartbeat(status, now)`。main では `check_system_health` の直後に呼ぶ。`split_llm_issues` は `[SSOT:` 接頭辞で一般化 (freshness / oanda / 今後)。
