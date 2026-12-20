@@ -83,6 +83,32 @@ OANDA_AUTH_ERROR_MARKER = "Insufficient authorization"
 # (relay が鳴らない run では従来どおり fallback として残す)。
 OANDA_HEARTBEAT_LOG_MARKER = "OANDA Heartbeat"
 
+# ── engine SSOT 4 本の読み手 (2026-12-20 rule:R3) ──
+# 12-14 の棚卸し (trade-monitor-oanda-heartbeat-blindness-2026-12-14 §4) で
+# /api/demo/status の top-level に「読み手の無い SSOT」が残っていた:
+#   sltp_checker_active            — SLTP-Checker thread の生存 (heartbeat 60 s /
+#                                    broker SL/TP 同期 / trailing はこの thread が回す)
+#   status_volume_keeper           — SVK telemetry (OANDA Gold 存続条件 $500k/月 の
+#                                    RT 積み上げ; enabled/running/last_error/behind_pace/month)
+#   price_shock_rev_auto_demotions — in-process DEMOTE latch (fail_closed = 永続 latch
+#                                    が初回 load 前に読めず全 price_shock_rev cell を block、
+#                                    persist_pending = latch 書込み未完 = 再起動で消える)
+#   strategy_status                — 全戦略の enabled / blacklisted / promotion
+# (`oanda.storm_guard` は 10-19 から anomaly_watcher.check_storm_guard + daily_report
+#  表が読んでいる = 12-14 §4 の「未読」は誤記、本 tool では重複させない。
+#  status_volume_keeper は tools/nav_floor_projection.py が telemetry として読むが
+#  alert 経路は無かった。)
+# 規律 (check_oanda_heartbeat と同型): engine が既に判定した bool / 文字列を relay
+# する。閾値・経過時間の上限はこの tool で発明しない。読めない (不在 / 壊れ / 空 /
+# {"error": …}) は沈黙させず state 名を印字する。全て `[SSOT:` タグで LLM 診断から除外。
+# 静的 config (strategy enabled=False、SVK enabled=False) は alert にしない —
+# blacklist は runtime param 変更 (entry_type_blacklist_add) でだけ増える runtime 状態。
+# 詳細: knowledge-base/wiki/decisions/trade-monitor-engine-ssot-readers-2026-12-20.md
+SLTP_SSOT_TAG = "[SSOT:sltp_checker_active]"
+SVK_SSOT_TAG = "[SSOT:status_volume_keeper]"
+PS_REV_SSOT_TAG = "[SSOT:price_shock_rev_auto_demotions]"
+STRATEGY_STATUS_SSOT_TAG = "[SSOT:strategy_status]"
+
 # ── block_counts 異常検出 (2026-12-08 rule:R3 で再定義) ──
 # 旧定義「status.block_counts の値 > 200」は恒真だった: 計数器は再起動以来の
 # per-tick 累積 (app.py /api/demo/block-counts docstring: ~30s poll、最大 ~52x
@@ -332,6 +358,148 @@ def check_oanda_heartbeat(status: dict, now: datetime | None = None) -> list[str
         f"⚠️ **OANDA heartbeat unknown** {OANDA_SSOT_TAG} — 初回 check 前 "
         f"(再起動直後なら次 run で ok に戻る)、last_check {hb.get('last_check') or '—'}、{age_txt}"
     ]
+
+
+def _ssot_state(value, expect: type) -> str | None:
+    """None なら読めた。読めないなら state 名 (不在 / 壊れている / 空)。"""
+    if value is None:
+        return "不在"
+    if not isinstance(value, expect):
+        return "壊れている"
+    if expect in (dict, list) and not value:
+        return "空"
+    return None
+
+
+def check_engine_ssots(status: dict, now: datetime | None = None) -> list[str]:
+    """engine SSOT 4 本 (sltp_checker_active / status_volume_keeper /
+    price_shock_rev_auto_demotions / strategy_status) を relay する (2026-12-20 rule:R3).
+
+    engine 側が既に判定した bool / 文字列だけを読む。閾値を発明しない。
+    読めない SSOT は沈黙させず state 名を印字する。返す文字列は全て `[SSOT:` タグ付き
+    (split_llm_issues で LLM 診断から除外)。
+    """
+    if status.get("_fetch_error"):
+        return []
+    now = now or datetime.now(timezone.utc)
+    issues: list[str] = []
+
+    # (1) SLTP-Checker thread — heartbeat / broker SL-TP 同期 / trailing の担い手
+    sltp = status.get("sltp_checker_active")
+    if sltp is None or not isinstance(sltp, bool):
+        issues.append(
+            f"⚠️ **SLTP checker SSOT が読めない** {SLTP_SSOT_TAG} — "
+            f"status.sltp_checker_active が{'不在' if sltp is None else '壊れている'}"
+        )
+    elif not sltp:
+        issues.append(
+            f"🔴 **SLTP-Checker thread 停止** {SLTP_SSOT_TAG} — sltp_checker_active=false: "
+            "OANDA heartbeat (60 s) / broker SL-TP 同期 / trailing がこの thread で回る = "
+            "open live があれば SL 更新が止まる (engine 再起動 = Render deploy で復帰、"
+            "復帰しなければ /healthz の self-healing を疑う)"
+        )
+
+    # (2) status_volume_keeper (SVK) — OANDA Gold 存続条件の RT 積み上げ
+    svk = status.get("status_volume_keeper")
+    st = _ssot_state(svk, dict)
+    if st is not None:
+        issues.append(
+            f"⚠️ **SVK SSOT が読めない** {SVK_SSOT_TAG} — status.status_volume_keeper が{st}"
+        )
+    elif svk.get("error"):
+        issues.append(
+            f"⚠️ **SVK telemetry error** {SVK_SSOT_TAG} — get_worker_status 失敗: "
+            f"{str(svk.get('error'))[:160]}"
+        )
+    else:
+        month = svk.get("month")
+        rt = svk.get("rt_count")
+        vol = svk.get("volume_usd")
+        tgt = svk.get("target_usd")
+        ctx = (f"month={month} rt_count={rt} volume_usd={vol} target_usd={tgt} "
+               f"last_rt_at={svk.get('last_rt_at') or '—'} "
+               f"last_skip={svk.get('last_skip_reason') or '—'}@{svk.get('last_skip_at') or '—'} "
+               f"open_trade_ids={svk.get('open_trade_ids') or []}")
+        if svk.get("enabled") and not svk.get("running"):
+            issues.append(
+                f"🔴 **SVK thread 停止** {SVK_SSOT_TAG} — enabled=true running=false "
+                f"({ctx}) — RT が積み上がらない = 月次 $500k 条件 (OANDA Gold) に直結"
+            )
+        if svk.get("last_error"):
+            issues.append(
+                f"⚠️ **SVK last_error** {SVK_SSOT_TAG} — {str(svk.get('last_error'))[:160]} "
+                f"({ctx}) — open_failed/no_fill/close_failed は broker 応答の relay "
+                "(OANDA 401 中は open_failed が恒常化する = 送信口の死亡と同根)"
+            )
+        if svk.get("behind_pace"):
+            issues.append(
+                f"⚠️ **SVK behind_pace** {SVK_SSOT_TAG} — engine 判定 (volume < 期待 ×0.6、"
+                f"day ≥ 10) ({ctx})"
+            )
+        cur_month = now.strftime("%Y-%m")
+        if month and month != cur_month:
+            issues.append(
+                f"⚠️ **SVK month 未繰越** {SVK_SSOT_TAG} — state.month={month} ≠ 今 {cur_month} "
+                f"(cycle が月初から回っていない疑い; {ctx})"
+            )
+
+    # (3) price_shock_rev in-process DEMOTE latch
+    ps = status.get("price_shock_rev_auto_demotions")
+    st = _ssot_state(ps, dict)
+    if st is not None:
+        issues.append(
+            f"⚠️ **price_shock_rev latch SSOT が読めない** {PS_REV_SSOT_TAG} — "
+            f"status.price_shock_rev_auto_demotions が{st}"
+        )
+    else:
+        err = str(ps.get("last_error") or "")[:160]
+        eff = ps.get("effective") or []
+        ctx = (f"effective={eff} in_process={ps.get('in_process') or []} "
+               f"persisted={ps.get('persisted')} latch_loaded={ps.get('latch_loaded')} "
+               f"refreshed_at={ps.get('refreshed_at') or '—'}")
+        if ps.get("fail_closed"):
+            issues.append(
+                f"🔴 **price_shock_rev latch fail-closed** {PS_REV_SSOT_TAG} — 永続 latch が"
+                f"初回 load 前に読めず全 price_shock_rev cell を block 中 (last_error: {err or '—'}; "
+                f"{ctx}) — DB locked / kv 不読 / schema drift を疑う (engine 側 R3)"
+            )
+        elif err:
+            issues.append(
+                f"⚠️ **price_shock_rev latch last_error** {PS_REV_SSOT_TAG} — {err} "
+                f"(latch は最終既知値で継続; {ctx})"
+            )
+        if ps.get("persist_pending"):
+            issues.append(
+                f"⚠️ **price_shock_rev latch 永続化未完** {PS_REV_SSOT_TAG} — persist_pending=true: "
+                f"in-memory DEMOTE は効いているが state file 書込みが失敗中 = 再起動で消える "
+                f"({ctx})"
+            )
+
+    # (4) strategy_status — runtime blacklist (entry_type_blacklist_add) の relay
+    ss = status.get("strategy_status")
+    st = _ssot_state(ss, list)
+    if st is not None:
+        issues.append(
+            f"⚠️ **strategy_status SSOT が読めない** {STRATEGY_STATUS_SSOT_TAG} — "
+            f"status.strategy_status が{st} (空 = DT/scalp 両 engine の構築失敗 = "
+            "[StrategyStatus] error を Render log で確認)"
+        )
+    else:
+        rows = [r for r in ss if isinstance(r, dict)]
+        if len(rows) != len(ss):
+            issues.append(
+                f"⚠️ **strategy_status に壊れた行** {STRATEGY_STATUS_SSOT_TAG} — "
+                f"{len(ss) - len(rows)} / {len(ss)} 行が dict でない"
+            )
+        black = sorted(str(r.get("name")) for r in rows if r.get("blacklisted"))
+        if black:
+            issues.append(
+                f"⚠️ **entry_type blacklist 有効** {STRATEGY_STATUS_SSOT_TAG} — "
+                f"{len(black)} 件: {', '.join(black[:12])}"
+                f"{' …' if len(black) > 12 else ''} (runtime param entry_type_blacklist、"
+                "SMC_PROTECTED は対象外; 誰が・いつ入れたかは Render log / params 履歴で確認)"
+            )
+    return issues
 
 
 def split_llm_issues(issues: list[str]) -> list[str]:
@@ -830,6 +998,7 @@ def main() -> int:
     issues += check_system_health(status)
     oanda_issues = check_oanda_heartbeat(status)  # 2026-12-14: OANDA heartbeat SSOT relay (401/ERROR/INACTIVE を鳴らす)
     issues += oanda_issues
+    issues += check_engine_ssots(status)  # 2026-12-20: engine SSOT 4 本 (sltp / SVK / ps_rev latch / strategy_status) relay
     issues += check_row_freshness(status)  # 2026-12-09: 鮮度 SSOT relay (LIVE 約定 stale を含む)
     issues += check_trade_activity(status, trades)
     issues += check_open_positions(status)  # v8.9: 含み益/損監視
