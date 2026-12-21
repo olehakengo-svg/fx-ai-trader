@@ -7215,6 +7215,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - `r2_shadow_demoted_cell` によるブロックが解消されない限り、scalp系の約定は発生しない。フィルター除去・変更は行わず、シャドウセルの評価リセット・昇格をシステムの自律判断に委ねて観察継続。
 - DD防御 **0.2x / Defensive ON** の状態を維持。現在の口座DD状況（10.0%、¥35,922 / 1315.3pip）が回復するまでロットスケールアップは行わない。
 
+### 2026-12-21 (Post-London Report)
+| PnL | **0 pip / ¥0** |
+| WR | **N/A** |
+| PnL | 0 | 0 |
+| WR | N/A | N/A |
+### 推奨戦略配分
+| 戦略カテゴリ | 推奨 | 根拠 |
+| Scalp系（全ペア） | **NO ACTION推奨** | shadow_demotedブロックが全scalp系に蔓延、解消兆候なし |
+| Daytrade系（通常） | **NO ACTION推奨** | order_bar_dedupが大量発火、シグナル出ても即ブロック構造 |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
