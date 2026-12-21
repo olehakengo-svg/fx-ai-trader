@@ -1,0 +1,107 @@
+{
+ "window": "2026-12-01..2026-12-18 (UTC, created_at of event=schedule runs)",
+ "source": "GET /repos/olehakengo-svg/fx-ai-trader/actions/runs?event=schedule",
+ "per_workflow": {
+  "trade-monitor.yml": {
+   "minute": "0",
+   "planned_ticks": 154,
+   "runs": 29,
+   "ticks_hit": 29,
+   "hit_rate": 0.188
+  },
+  "daily-report.yml": {
+   "minute": "0",
+   "planned_ticks": 56,
+   "runs": 55,
+   "ticks_hit": 35,
+   "hit_rate": 0.625
+  },
+  "r2-alert-scheduled.yml": {
+   "minute": "0",
+   "planned_ticks": 72,
+   "runs": 32,
+   "ticks_hit": 32,
+   "hit_rate": 0.444
+  },
+  "kb-rescue-fold.yml": {
+   "minute": "0",
+   "planned_ticks": 36,
+   "runs": 24,
+   "ticks_hit": 24,
+   "hit_rate": 0.667
+  },
+  "mof-statements-daily.yml": {
+   "minute": "30",
+   "planned_ticks": 18,
+   "runs": 18,
+   "ticks_hit": 16,
+   "hit_rate": 0.889
+  },
+  "rate-anchor-daily.yml": {
+   "minute": "15",
+   "planned_ticks": 14,
+   "runs": 14,
+   "ticks_hit": 13,
+   "hit_rate": 0.929
+  },
+  "alpha-scan.yml": {
+   "minute": "3",
+   "planned_ticks": 14,
+   "runs": 14,
+   "ticks_hit": 13,
+   "hit_rate": 0.929
+  },
+  "cc-g0-rt.yml": {
+   "minute": "15",
+   "planned_ticks": 18,
+   "runs": 17,
+   "ticks_hit": 17,
+   "hit_rate": 0.944
+  },
+  "intervention-watch.yml": {
+   "minute": "20/50",
+   "planned_ticks": 28,
+   "runs": 26,
+   "ticks_hit": 16,
+   "hit_rate": 0.571
+  },
+  "weekly-audit.yml": {
+   "minute": "0",
+   "planned_ticks": 2,
+   "runs": 2,
+   "ticks_hit": 2,
+   "hit_rate": 1.0
+  },
+  "zn-cache-refresh.yml": {
+   "minute": "40",
+   "planned_ticks": 2,
+   "runs": 2,
+   "ticks_hit": 2,
+   "hit_rate": 1.0
+  },
+  "bug-check.yml": {
+   "minute": "0",
+   "planned_ticks": 2,
+   "runs": 2,
+   "ticks_hit": 2,
+   "hit_rate": 1.0
+  }
+ },
+ "note": {
+  "estimand": "planned tick = cron 式 (UTC, 曜日込み) で列挙; hit = [tick, 次 tick) に event=schedule の run が created された",
+  "trade_monitor_2h_window_attribution": {
+   "planned_ticks": 154,
+   "runs": 26,
+   "hit_rate": 0.169,
+   "max_consecutive_missed_ticks": 11,
+   "max_gap_example": "2026-12-03T05:44:33Z → 2026-12-04T06:27:01Z",
+   "delay_minutes_from_tick": {
+    "median": 74,
+    "max": 778
+   }
+  },
+  "github_docs": "events-that-trigger-workflows#schedule: delayed during high load; high load times include the start of every hour; if load is sufficiently high some queued jobs may be dropped",
+  "confound": "分 (0 vs 非 0) と頻度 (11/日 vs 1/日) は交絡。weekly-audit / bug-check (分 0、週 1) は 2/2。分シフトの効果は registry trade-monitor-cron-minute-shift-readout (12-29) で判定",
+  "generated_by": "autopilot 2026-12-21 (gh api actions/runs, event=schedule, created 2026-12-01..2026-12-21T03Z)"
+ }
+}
