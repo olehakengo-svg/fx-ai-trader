@@ -7225,6 +7225,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 | Scalp系（全ペア） | **NO ACTION推奨** | shadow_demotedブロックが全scalp系に蔓延、解消兆候なし |
 | Daytrade系（通常） | **NO ACTION推奨** | order_bar_dedupが大量発火、シグナル出ても即ブロック構造 |
 
+### 2026-12-21 (Post-NY Report)
+| PnL | **+0.0p** |
+| WR | **—** |
+### セッション別PnLテーブル
+| Session | N | WR% | PnL |
+- **合計PnL**: 0.0p
+- **合計トレード数**: 0
+- **WR**: 算出不能
+- **最も成績が良かったセッション**: N/A（全セッション不活性）
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
