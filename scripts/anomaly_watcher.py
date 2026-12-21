@@ -39,6 +39,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import statistics
 import sys
 import time
@@ -123,7 +124,37 @@ NOTIFY_EVERY_HOURS = {
     # (認証以外の原因) は 6h — registry の daily 評価より 4 倍以上速い。
     "positioning_auth_failed": 1,
     "positioning_stale": 6,
+    # GitHub Actions 監視 cron の沈黙 (2026-12-21 rule:R3): 日スケールの
+    # 継続性イベント。読めない (API 失敗) ときも 6h 毎に鳴らす — dead-man's
+    # switch 自身が盲目なことは沈黙させない
+    "actions_cron_silent": 6,
+    "actions_cron_liveness_unreadable": 6,
 }
+
+# ── GitHub Actions 監視 cron の生存 (dead-man's switch) ──────────────────
+# 2026-12-21 (rule:R3): trade-monitor.yml (OANDA 401 / LIVE stale / engine
+# SSOT の relay) は GitHub の schedule event で走るが、12-01〜12-18 の計画
+# tick 154 本 (平日 11 本/日) のうち実行は 26 本 (16.9%)、最長の連続不発は
+# 11 tick (12-03 04Z 台 → 12-04 04Z 台、丸 1 営業日) — GitHub docs 「schedule
+# は高負荷時に遅延し、十分に高ければ queued job は drop される。毎時 0 分が
+# 高負荷」に合致する。監視 cron 自身の沈黙を読む検知器が無かった
+# (write-only の裏返し: 走らなければ何も書かない)。
+# ここ (Render cron、GitHub Actions と独立なホスト) で公開 API を読む。
+# 詳細: knowledge-base/wiki/decisions/actions-cron-liveness-2026-12-21.md
+GITHUB_REPO = os.environ.get("GITHUB_REPO", "olehakengo-svg/fx-ai-trader")
+GITHUB_API_BASE = "https://api.github.com"
+# 監視対象: workflow file → 役割。cron 式は workflow file 自身から読む
+# (ここに写しを持つと yml を変えたときに検知器が古い cadence で判定する)。
+WATCHED_ACTIONS_CRONS: dict[str, str] = {
+    "trade-monitor.yml": "trade_monitor relay (OANDA 401 / LIVE stale / engine SSOT)",
+}
+# 閾値 = 連続して不発だった計画 tick 数。実測根拠 (12-01〜12-18、計画 tick
+# 154 本、2h 窓帰属): 最長の連続不発 = 11 tick (12-03 〜 12-04 04:00Z)。
+# 閾値は baseline max + 1 = 12 (= 平日 1 日分の計画 tick 全滅 + 1)。
+# ⚠️ 誤発火が出たら上げる (下げるのは分シフト後の hit rate を取り直してから)
+ACTIONS_CRON_MISSED_TICKS_THRESHOLD = 12
+# tick 列挙の遡り上限。沈黙が何週間でも missed はこの窓内で頭打ちになる
+ACTIONS_CRON_LOOKBACK_DAYS = 14
 # Discord に流さない type。write_probe_missing はデプロイ直後の cron/web
 # バージョン不一致で必ず一度は起きる (cron は数十秒で新コード化、web は
 # build 完了まで旧 API を返す)。web が旧版のまま固着するケースは Render の
@@ -1229,6 +1260,185 @@ def check_session_volume(trades: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 # ── ログ保存 + 通知 ─────────────────────────────────────
 
+def _cron_field(field: str, lo: int, hi: int) -> set[int]:
+    """cron の 1 フィールドを値集合へ。対応形: ``*`` / ``*/n`` / ``a`` /
+    ``a-b`` / ``a,b,c-d`` (GitHub の schedule で使う範囲)。それ以外は
+    ValueError (呼び出し側が unreadable として記録する — 黙って ``*`` に
+    倒さない)。"""
+    out: set[int] = set()
+    for part in field.split(","):
+        part = part.strip()
+        if part == "*":
+            out.update(range(lo, hi + 1))
+        elif part.startswith("*/"):
+            step = int(part[2:])
+            if step <= 0:
+                raise ValueError(f"bad step: {part!r}")
+            out.update(range(lo, hi + 1, step))
+        elif "-" in part:
+            a, b = part.split("-", 1)
+            a_i, b_i = int(a), int(b)
+            if not (lo <= a_i <= b_i <= hi):
+                raise ValueError(f"range out of bounds: {part!r}")
+            out.update(range(a_i, b_i + 1))
+        else:
+            v = int(part)
+            if not (lo <= v <= hi):
+                raise ValueError(f"value out of bounds: {part!r}")
+            out.add(v)
+    return out
+
+
+def parse_cron(expr: str) -> dict[str, set[int]]:
+    """5 フィールド cron (UTC) を ``{"minute","hour","dow"}`` の集合に。
+    day-of-month / month は ``*`` のみ対応 (監視 cron は全て ``*``)。
+    dow は cron 規約 0=Sun..6=Sat。"""
+    parts = expr.split()
+    if len(parts) != 5:
+        raise ValueError(f"cron must have 5 fields: {expr!r}")
+    minute, hour, dom, month, dow = parts
+    if dom != "*" or month != "*":
+        raise ValueError(f"day-of-month / month must be '*': {expr!r}")
+    return {
+        "minute": _cron_field(minute, 0, 59),
+        "hour": _cron_field(hour, 0, 23),
+        "dow": _cron_field(dow, 0, 6),
+    }
+
+
+def read_workflow_crons(workflow_file: str, root: Path | None = None) -> list[str]:
+    """workflow yml から ``- cron: '...'`` 行を取り出す (PyYAML 非依存 —
+    GitHub の schedule ブロック以外に cron キーは現れない)。"""
+    path = (root or ROOT) / ".github" / "workflows" / workflow_file
+    text = path.read_text(encoding="utf-8")
+    crons = re.findall(r"^\s*-\s*cron:\s*['\"]([^'\"]+)['\"]", text, flags=re.MULTILINE)
+    if not crons:
+        raise ValueError(f"no cron line in {path}")
+    return crons
+
+
+def planned_ticks(
+    crons: list[dict[str, set[int]]], start: datetime, end: datetime
+) -> list[datetime]:
+    """``(start, end]`` に入る計画 tick (UTC) を昇順で。複数 cron の和集合。"""
+    ticks: set[datetime] = set()
+    cur = start.replace(minute=0, second=0, microsecond=0)
+    while cur <= end:
+        cron_dow = (cur.weekday() + 1) % 7  # Python Mon=0 → cron Sun=0
+        for c in crons:
+            if cur.hour in c["hour"] and cron_dow in c["dow"]:
+                for m in c["minute"]:
+                    t = cur.replace(minute=m)
+                    if start < t <= end:
+                        ticks.add(t)
+        cur += timedelta(hours=1)
+    return sorted(ticks)
+
+
+def _fetch_latest_schedule_run(workflow_file: str, timeout: int = 15) -> dict[str, Any]:
+    """GitHub 公開 API から当該 workflow の最新 ``event=schedule`` run を 1 件。
+    repo は public なので無認証で読める (60 req/h、本 cron は 4 req/h)。
+    ``GITHUB_TOKEN`` があれば付ける。失敗は例外のまま上げる。"""
+    url = (
+        f"{GITHUB_API_BASE}/repos/{GITHUB_REPO}/actions/workflows/"
+        f"{workflow_file}/runs?event=schedule&per_page=1"
+    )
+    headers = {
+        "User-Agent": "fx-ai-trader-anomaly-watcher",
+        "Accept": "application/vnd.github+json",
+    }
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    r = requests.get(url, headers=headers, timeout=timeout)
+    r.raise_for_status()
+    return r.json()
+
+
+def check_actions_cron_liveness(
+    now: datetime | None = None,
+    *,
+    fetch: Callable[[str], dict[str, Any]] | None = None,
+    root: Path | None = None,
+    watched: dict[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """GitHub Actions の監視 cron が計画どおり走っているかを、GitHub と独立な
+    ホスト (Render cron) から読む dead-man's switch (rule:R3, 2026-12-21).
+
+    estimand: 当該 workflow の最新 ``event=schedule`` run が属する計画 tick
+    (= created_at 以下で最大の tick) より後、``now`` 以下の計画 tick の本数
+    (= 連続不発 tick 数)。閾値 ``ACTIONS_CRON_MISSED_TICKS_THRESHOLD`` 以上で
+    ``actions_cron_silent``。計画 tick は workflow file の cron 式から列挙
+    するので週末 (cron に無い曜日) は自然に数えない。
+
+    読めない (API 失敗 / cron 式が解釈不能 / run が 1 本も無い) ときは
+    ``actions_cron_liveness_unreadable`` として記録する — 「取りに行けな
+    かった」を「静かだった」に折り畳まない (FetchOutcome と同じ規律)。
+
+    検知遅延: 本 cron の 15 分 + GitHub 側の遅延 (実測 median 74 分) は
+    閾値 (≥ 24h 相当) に比べて無視できる。
+    """
+    now = now or datetime.now(timezone.utc)
+    fetch = fetch or _fetch_latest_schedule_run
+    watched = WATCHED_ACTIONS_CRONS if watched is None else watched
+    events: list[dict[str, Any]] = []
+    for wf, role in watched.items():
+        try:
+            crons = [parse_cron(c) for c in read_workflow_crons(wf, root=root)]
+        except (OSError, ValueError) as e:
+            events.append(
+                {
+                    "type": "actions_cron_liveness_unreadable",
+                    "workflow": wf,
+                    "detail": f"cron 式が読めない: {type(e).__name__}: {e}",
+                }
+            )
+            continue
+        try:
+            payload = fetch(wf)
+            runs = payload.get("workflow_runs") or []
+            if not runs:
+                raise ValueError("no schedule run returned")
+            created = str(runs[0].get("created_at") or "")
+            last_run_at = datetime.strptime(created, "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=timezone.utc
+            )
+        except Exception as e:  # noqa: BLE001 — 失敗種別は detail に残す
+            events.append(
+                {
+                    "type": "actions_cron_liveness_unreadable",
+                    "workflow": wf,
+                    "detail": f"GitHub API が読めない: {type(e).__name__}: {e}",
+                }
+            )
+            continue
+
+        lookback_start = now - timedelta(days=ACTIONS_CRON_LOOKBACK_DAYS)
+        ticks = planned_ticks(crons, min(lookback_start, last_run_at - timedelta(days=1)), now)
+        # 最新 run が属する tick = created_at 以下で最大の計画 tick
+        own = [t for t in ticks if t <= last_run_at]
+        anchor = own[-1] if own else lookback_start
+        missed = [t for t in ticks if anchor < t <= now and t >= lookback_start]
+        per_day = len(planned_ticks(crons, now - timedelta(days=7), now)) / 7.0
+        if len(missed) < ACTIONS_CRON_MISSED_TICKS_THRESHOLD:
+            continue
+        events.append(
+            {
+                "type": "actions_cron_silent",
+                "workflow": wf,
+                "role": role,
+                "last_schedule_run_at": last_run_at.isoformat(),
+                "hours_since_last_run": round((now - last_run_at).total_seconds() / 3600, 1),
+                "missed_ticks": len(missed),
+                "threshold_ticks": ACTIONS_CRON_MISSED_TICKS_THRESHOLD,
+                "first_missed_tick": missed[0].isoformat(),
+                "planned_ticks_per_day_7d": round(per_day, 2),
+                "cron": [c for c in read_workflow_crons(wf, root=root)],
+            }
+        )
+    return events
+
+
 def save_events(events: list[dict[str, Any]]) -> Path:
     date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     path = ROOT / "knowledge-base" / "raw" / "anomalies" / f"{date_str}.jsonl"
@@ -1447,6 +1657,25 @@ def _event_line(e: dict[str, Any]) -> str:
             f"({', '.join(e.get('failed', []))})。サービス全体は生きているので"
             f"当該エンドポイント固有の異常。依存する検知器だけが盲目になっている"
         )
+    if et == "actions_cron_silent":
+        return (
+            f"- 🛑 **GitHub Actions 監視 cron が沈黙**: `{e.get('workflow')}`"
+            f" ({e.get('role')}) の schedule run が"
+            f" {e.get('hours_since_last_run')}h 出ていない — 計画 tick"
+            f" {e.get('missed_ticks')} 本連続不発 (閾値 {e.get('threshold_ticks')},"
+            f" 最初の不発 {e.get('first_missed_tick')}, 計画 {e.get('planned_ticks_per_day_7d')}/日)。"
+            f" **この間 OANDA 401 / LIVE stale / engine SSOT の Discord relay は出ない** —"
+            f" GitHub Actions の schedule 遅延/drop か workflow 無効化。"
+            f" `gh run list --workflow {e.get('workflow')}` と"
+            f" https://www.githubstatus.com を確認。読み方:"
+            f" actions-cron-liveness-2026-12-21 §3"
+        )
+    if et == "actions_cron_liveness_unreadable":
+        return (
+            f"- actions_cron_liveness_unreadable: `{e.get('workflow')}` の生存が読めない"
+            f" ({e.get('detail')}) — dead-man's switch 自身が盲目 (監視 cron の"
+            f" 沈黙は報告されない)"
+        )
     return f"- {et}: {json.dumps(e, ensure_ascii=False)[:150]}"
 
 
@@ -1523,6 +1752,9 @@ def main() -> int:
     all_events.extend(check_engine_tick_stall(status, now=now))
     all_events.extend(check_account_survival(status))
     all_events.extend(check_positioning_ingest(positioning_payload, now=now))
+    # 2026-12-21: GitHub Actions 監視 cron (trade-monitor) の dead-man's switch。
+    # 本番 API ではなく GitHub 公開 API を読むので、上の到達不能判定とは独立
+    all_events.extend(check_actions_cron_liveness(now=now))
 
     if all_events:
         path = save_events(all_events)

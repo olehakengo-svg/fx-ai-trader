@@ -4,7 +4,15 @@ on:
   schedule:
     # 平日 2時間おき（市場開場時間帯）
     # UTC 00,02,04,06,08,10,12,14,16,18,20 = JST 09,11,13,15,17,19,21,23,01,03,05
-    - cron: '0 0,2,4,6,8,10,12,14,16,18,20 * * 1-5'
+    # 2026-12-21 (rule:R3): 分を 0 → 23 に移す。GitHub docs: "schedule は高負荷時
+    # に遅延し、十分に高ければ queued job は drop される。高負荷時間帯は毎時
+    # 0 分。別の分に置くと遅延の確率が下がる"。実測 12-01〜12-18 = 計画 tick
+    # 154 本中 26 本 (16.9%) しか走らず、最長で丸 1 営業日 (11 tick) 不発。分シフト後の hit rate は
+    # registry `trade-monitor-cron-minute-shift-readout` (12-29) で再計測。
+    # この cron 自身の沈黙は scripts/anomaly_watcher.py (Render cron、GitHub と
+    # 独立) の check_actions_cron_liveness が読む。cron 式はそこが yml から
+    # 直接読むので、ここを変えても検知器の cadence は追従する。
+    - cron: '23 0,2,4,6,8,10,12,14,16,18,20 * * 1-5'
   workflow_dispatch:   # 手動確認用
 
 permissions:
