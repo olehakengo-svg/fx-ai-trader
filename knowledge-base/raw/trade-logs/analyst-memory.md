@@ -7262,6 +7262,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - `rnb_usdjpy:no_signal` 918件：RnBはシグナル条件自体が成立していない（レンジ相場不適合の可能性）。
 - `hedge_block`（daytrade_gbpusd: 56件、daytrade: 47件）：ヘッジ防御が追加フィルターとして機能。
 
+### 2026-12-22 (Post-NY Report)
+| PnL | **+0.0p** |
+| WR | **—** |
+### セッション別PnL比較
+| Session | N | WR% | PnL |
+- **最も成績が良かったセッション**: 該当なし（全セッション不活性）
+- **最も成績が悪かったセッション**: 該当なし（同上）
+- **最も支配的な戦略**: 該当なし
+**本番SENT=0の構造的原因**: 全50件がSKIP。shadow_trackingが支配的（18件/20件）。Kelly < 0 が2件確認 — EV観点で本番遮断は正常動作。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
