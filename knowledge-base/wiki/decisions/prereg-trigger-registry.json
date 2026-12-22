@@ -1472,7 +1472,7 @@
     },
     {
       "id": "sprint-1122-triage-close",
-      "active": true,
+      "active": false,
       "type": "deadline_info",
       "deadline": "2026-12-21",
       "doc": "knowledge-base/wiki/decisions/sprint-1022-close-review-2026-11-24.md",
@@ -1482,8 +1482,21 @@
       "note": {
         "2026-12-04": "中間チェック (autopilot 12-04、rule:R3 記録のみ、[[sprint-1022-close-review-2026-11-24]] §4.5): §4 8 項目 = done 5 (#1 user 決裁 4 本の既定記録 11-26 / 12-01 ✓、#2 固定日 readout 11-30 ×4・12-01・12-03 ✓ (12-17 第8次は未到来)、#3 dd-ledger estimand 再定義 12-04 ✓ resolve、#4 案 A 不採用記録 ✓ + 案 C 再上程 (user 無回答)、#7 live_fill 閾値 12-03 ✓ 据え置き) / in-flight 3 (#5 storm_guard 永続化・#6 送信抑止 = user 上程のまま、#8 容量規律 = 12-21 判定)。巡目 (tools/pr_round_stats.py --since 11-22 --until 12-04、15 本 = code 8 / docs 7、artifact raw/analysis/pr-round-stats-sprint1122-mid-2026-12-04.json): code 中央値 **0** / 平均 1.0 / 最大 7 (#391)、上限 ≤6 超過 **1/8 = 12.5%** (#391 = kb_rescue_fold 修理、8 巡目は review-ack)、inline **P1 0 / P2 10 / P3 0** (全件 18)、connector 到達率 15/15 (summary comment、11-24 §2.3 と同じ読み)。繰延 P2 新規 0。live 経路 (modules/ / app.py) に触った PR = **1 本** (#385 app.py + modules/sentry_boot.py、巡目 0 / P1 0 / P2 0; 残り 7 = tools 2 / deps 1 / docs+registry 4) = 1022 窓 (4 本) より母集団が軽い — P1 0 を『規律』と読まない。(初稿『0 本』は Codex P2 で訂正、predicate = PR files の path が modules/ 配下 or app.py)market-safe 窓違反 **0** (code PR merge 8 件 × live open 区間 2 件 [#1347157 11-24 01:03〜02:04Z / #1347164 11-30 20:02〜12-01 00:17Z] 交差なし、日曜 20:00–22:30Z merge 0)。deploy 直後 (≤2 分) fill 再発 **0 / 7 live deploy** (Render list_deploys 11-24 10:41Z〜12-03 07:11Z; fill 2 件の最寄り先行 deploy は 4.9 d / 3.6 d 前)。稼働 (list_task_runs): autopilot 11-22〜12-04 = succeeded 7 (11-24 / 25 / 26 / 27 / 12-01 / 02 / 03) + 12-04 running、未発火 11-28 / 29 (週末) / 11-23、**11-30 skipped `start_failed`** (新型、ENOTFOUND とは別) ; wiki-daily 平日 10 枠 = succeeded 4 日 (11-24 ×2 / 26 ×2 / 30 / 12-02) + 12-04 running、failed 1 (12-02 12:56Z sleep 中断)、skipped 11-27 `start_failed`、未発火 11-23 / 25 / 12-01 / 03。次 = 12-17 第8次スキャン → 12-21 終了レビュー (本 note の数字は途中集計、終了時に両窓 tool 値で取り直す)。",
         "2026-12-20": "autopilot 12-20 (日曜): 窓 11-22〜12-21 が未閉鎖のため終了レビューは **12-22 run で執行** (前日規則 = deadline 12-21 は催促日、Tier A が 12-22 00:20Z に TRIGGERED → 同日 01:00Z autopilot)。12-04 中間 note の数字 (15 PR / code 8 / 上限超過 1 / live 経路 1 本) は終了時に `tools/pr_round_stats.py --since 2026-11-22 --until 2026-12-21` 両窓 + connector 到達率で取り直す。12-20 時点の既知材料: 12-05〜12-19 の merge = autopilot PR #403〜#428 系 (12-06 / 12-07 / 12-08 / 12-09 / 12-10 / 12-11 / 12-14 ×2 / 12-15 / 12-16 / 12-17 ×2 / 12-18 / 12-19 ×2) + 本 12-20 PR、live 経路 (modules/ / app.py) に触った PR の有無は tool で判定。#8 容量規律 (≤6 巡目) の判定日 = 12-22。",
-        "2026-12-21": "autopilot 12-21: 窓 11-22〜12-21 は本日終了 → 12-22 run で執行 (前日規則、12-20 note どおり)。本 run の成果 (monitoring 系 R3 = 分シフト + dead-man's switch、PR 1 本) は 1122 窓の巡目集計に入る。"
-      }
+        "2026-12-21": "autopilot 12-21: 窓 11-22〜12-21 は本日終了 → 12-22 run で執行 (前日規則、12-20 note どおり)。本 run の成果 (monitoring 系 R3 = 分シフト + dead-man's switch、PR 1 本) は 1122 窓の巡目集計に入る。",
+        "2026-12-22": "終了レビュー執行 (PR 本体)。12-04 中間値 (15 本 / code 8 / 超過 1 / P2 10 / live 経路 1) は終了値に整合 (後半 34 本 / code 22 / 超過 0 / P2 6 / live 経路 2)。"
+      },
+      "resolved": "2026-12-22",
+      "resolution": "2026-12-22 autopilot (rule:R3 文書のみ、期日 12-21 = 催促日、前日規則で 12-22 執行): 終了レビュー [[sprint-1122-close-review-2026-12-22]]。8 項目 done 6 / user 側 open 2 (#5 storm_guard 永続化 / #6 送信抑止 = 上程済み・無回答) / parked 0。巡目 (tools/pr_round_stats.py、両窓 tool 値、PR #384〜#432 = 49 本 = code 30 / docs 19): code 中央値 0 (1022 窓 0)、上限 ≤6 超過 1/30 = 3.3% (#391、1022 窓 4.3%) → 据え置き。inline P1 0 / P2 16 / P3 0 (1022 窓 7 / 18 / 0)。connector 到達率 100% (summary 49/49、inline findings あり 8/49)。live 経路 (modules/ / app.py) PR 3 本 (#385 / #401 / #404、P1 0 / P2 1) = 1022 窓 4 本より軽い母集団 — 規律の効果とは読まない。繰延 P2 新規 0 (分母 0)。market-safe 窓違反 0 (code 30 本 × live 2 件 [#1347157 11-24 / #1347164 11-30] 交差なし、日曜 20:00–22:30Z merge 0)。deploy 直後 (≤2 分) fill 再発 0 / live deploy 29 (1022 窓 1/22)。稼働: autopilot 23/30 日 (ENOTFOUND 0、1022 窓 16/31)、wiki-daily 平日 13/21 + 土曜 1 (failed 3、start_failed 1)。窓の実体 = 12-01 以降 live fill 0 + 12-12〜 OANDA 401 (user 専権) で time-to-M2 の分子は不動、後半 PR は全て監視 relay 盲点修理 + 座礁 carrier。後継 = sprint-1222-triage-close (2027-01-21、中間 2027-01-05)。"
+    },
+    {
+      "id": "sprint-1222-triage-close",
+      "active": true,
+      "type": "deadline_info",
+      "deadline": "2027-01-21",
+      "doc": "knowledge-base/wiki/decisions/sprint-1122-close-review-2026-12-22.md",
+      "message": "次 30 日 (2026-12-22〜2027-01-21) の終了レビュー。[[sprint-1122-close-review-2026-12-22]] §4 の 7 項目 (#1 OANDA 401 復旧 (user) + 復旧後初動 readout 4 件 / #2 固定日 readout 13 本 (12-29 cron 分シフト / 12-30 E1 凍結 / 12-31 ×7 / 01-02 R5 / 01-05 E1 verdict / 01-12 DMR 120d / 01-14 第 9 次 + #29 (c) / 01-15 rnb / 01-21 fill 閾値) / #3 座礁 main carrier = user 操作 1 行 + 毎 run readout / #4 R3 候補 (actions/*@v4 SHA pin、12-29 後の分シフト展開、遡及再アンカー) / #5 容量規律 ≤6 据え置き / #6 プロセス固定費 (案 C 再上程、年末年始の未発火観測) / #7 user 専権一覧は参照 1 行に縮約) の done / in-flight / parked を証拠付きで判定し、巡目実測 (tools/pr_round_stats.py --since 2026-12-22 --until 2027-01-21、両窓 tool 値 + connector 到達率 (summary comment / inline findings あり) 併記)、繰延 P2 件数、market-safe 窓違反件数 (code PR mergedAt × live open 区間)、deploy 直後 (≤2 分) fill の再発件数、autopilot / wiki-daily の run 稼働日数 (list_task_runs、年末年始 12-25 / 01-01 の未発火を別掲)、live 経路 (modules/ / app.py) PR の本数と P1 率 (1122 窓 3 本 / P1 0 との母集団差) を記録する。中間チェック 2027-01-05 (E1 second look verdict と同日)。",
+      "condition": "終了レビュー文書 (7 項目の判定、巡目 + 到達率、繰延 P2、窓違反、deploy 直後 fill、稼働日数、live 経路 PR) が decisions/ に置かれ、次 30 日 triage が両レンズ反証つきで起案されること",
+      "reachability": "Claude (autopilot) が tools/pr_round_stats.py + GitHub API (issues/pulls comments、pr view --json files) + /api/demo/trades + Render list_deploys + list_task_runs で集計し、REASSESS §3 形式で文書化する。Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 超過で TRIGGERED を出す。固定日 13 本は既存 entry が個別に催促する。前日規則: deadline 当日は催促日、執行は翌 run。"
     },
     {
       "id": "runtime-dep-upper-bound-audit",
@@ -1933,7 +1946,8 @@
       "condition": "復旧の読み手 = /api/demo/status.oanda.heartbeat.status == ok ∧ nav_at > 2026-12-12T15:38:29Z。autopilot 毎 run 冒頭で読み、復旧していれば resolve + 復旧時刻と原因 (user 開示があれば) を doc §1 に追記。復旧後の初 LIVE fill は freshness_ui.live_fill_row で確認 (送信口復旧 ≠ fill 再開: gate 側 agg_kelly / carry_dip 供給は別問題 = live-silence-decomposition-agg-kelly-gate-2026-12-10)。",
       "reachability": "Tier A cron (tools/prereg_trigger_watch.py、翌日 00:20Z) が deadline 12-15 超過で 12-16 00:20Z に TRIGGERED (= user 未対応の検知、12-09 以降の 『期日 ≠ 判定日』規則どおり)。trade-monitor (修理後、平日 cron 実起動 ≈2 run/日) が復旧まで毎 run `🔴 **OANDA heartbeat ERROR** [SSOT:oanda.heartbeat]` を Discord へ relay。Discord 到達 = user への依頼経路 (autopilot は画面を読めない)。",
       "note": {
-        "2026-12-21": "autopilot 12-21 02:20Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **202.9 h (9 日目、月曜 Tokyo 午前)**。trade-monitor の最新 run は 12-18 21:21Z (12-19/20 は週末で対象外、12-21 00Z/02Z tick は未発火 = GitHub 遅延 median 74 分の範囲内)。本 run 非接触 (user 専権)。副次: 監視 relay 自身の脱落率 (平日計画 tick の 16.9% しか走らない) を [[actions-cron-liveness-2026-12-21]] で計測・dead-man's switch 新設。"
+        "2026-12-21": "autopilot 12-21 02:20Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **202.9 h (9 日目、月曜 Tokyo 午前)**。trade-monitor の最新 run は 12-18 21:21Z (12-19/20 は週末で対象外、12-21 00Z/02Z tick は未発火 = GitHub 遅延 median 74 分の範囲内)。本 run 非接触 (user 専権)。副次: 監視 relay 自身の脱落率 (平日計画 tick の 16.9% しか走らない) を [[actions-cron-liveness-2026-12-21]] で計測・dead-man's switch 新設。",
+        "2026-12-22": "autopilot 12-22 03:45Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **228.3 h (10 日目、火曜 Tokyo 午後)**。trade-monitor 12-21 11:55Z / 21:07Z (新 cron 分 23 の初 2 run、12-18 21:21Z 以来) が 🔴 relay 継続。本 run 非接触 (user 専権)。sprint-1122 終了レビュー §4 #1 で「401 復旧後の初動 readout 4 件 (F4 NAV / SVK 1 月 RT / U4-(c) RT 実測 / 送信口復旧 ≠ fill 再開)」を事前宣言。"
       }
     },
     {
@@ -1961,12 +1975,13 @@
         "2026-12-17": "readout #2 (autopilot 12-17 06:3xZ): (a) `git ls-remote origin 'refs/heads/kb-rescue/*'` = 0 本 / cron `KB Rescue Fold` 12-16 06:11Z・21:27Z とも success で全 0 (folded 0 / present 0 / empty 0 / pruned 0) (c) 主 checkout staged = 37 (不変)、`refs/kb-carrier/last` = b55743b2b (不変)、**index の write-tree = b98670310 = carrier b55743b2b の tree と byte 一致** = 12-16 以降 新規 staged 内容なし ⇒ hook が carrier を押さなかったのは設計どおり (新規内容なしなら push しない)。ただし自動経路は**まだ一度も実弾で走っていない**: wiki-daily 12-16 11:47Z 定時 run は未発火 (lastRun 12-15 12:00Z → 12-17 06:31Z、app 未起動 = not_recorded) で、初の実弾 = 12-17 06:31Z に起動した wiki-daily run の Stop hook (本 run と並走中)。(a) の判定は 12-18 run 冒頭へ持ち越し (期日 12-18 据え置き)。",
         "2026-12-17 #2": "carrier push 失敗の根因 = 主 checkout pre-push の check.py (stale 作業木)。versioned git-pre-push.sh + fail-loud を PR 本体で追加、ローカル install は classifier 拒否 → user 操作 1 行。期日 12-18 据え置き (読み手は ref 有無 + fold run)。",
         "2026-12-18": "readout #3 (autopilot 12-18 01:1xZ、期日当日): (a) `git ls-remote origin 'refs/heads/kb-rescue/*'` = **0 本**、cron `KB Rescue Fold` 12-17 06:44Z / 18:07Z とも success で全 0 (c) 主 checkout staged 39 → **40** (12-18 session stub +1、設計どおり増加)、`refs/kb-carrier/last` = b55743b2b **不変** → 自動経路は依然 pre-push 拒否 = **user 操作待ち** ((b-1) `cp scripts/hooks/git-pre-push.sh .git/hooks/pre-push` 未実施、または (b-2) `reset --hard origin/main`)。本 run は index / hooks 非接触。期日 12-18 据え置き (TRIGGERED = user 未対応の検知、12-09 規則; OANDA 401 entry と同じ扱い)。origin 未到達の増分 = 12-17 wiki-daily 成果物 9 ファイル +165 (tree f85ab9b7b)。",
-        "2026-12-21": "autopilot 12-21 02:1xZ (readout #6): origin `kb-rescue/*` 0 本、主 checkout staged 45 → **46** (12-21 session stub = 座礁 25 例目候補)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。"
+        "2026-12-21": "autopilot 12-21 02:1xZ (readout #6): origin `kb-rescue/*` 0 本、主 checkout staged 45 → **46** (12-21 session stub = 座礁 25 例目候補)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。",
+        "2026-12-22": "autopilot 12-22 (readout #7、期日超過 4 日): origin `kb-rescue/*` **0 本**、fold cron 12-21 06:34Z / 21:20Z success (全 0)、`refs/kb-carrier/last` b55743b2b 不変、主 checkout staged 46 → **48** (12-21 wiki-daily 12:07Z succeeded 成果物 + 12-22 session stub = **座礁 25 例目確定**、origin 未到達は 12-16 以降 wiki-daily 5 run 分)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。"
       }
     },
     {
       "id": "trade-monitor-engine-ssot-readers-postfix-readout",
-      "active": true,
+      "active": false,
       "type": "deadline_info",
       "deadline": "2026-12-22",
       "doc": "knowledge-base/wiki/decisions/trade-monitor-engine-ssot-readers-2026-12-20.md",
@@ -1975,7 +1990,9 @@
       "reachability": "Tier A cron (翌日 00:20Z) が deadline 12-22 超過で 12-23 00:20Z に TRIGGERED。autopilot 12-22 run が先に読む (sprint-1122 終了レビューと同 run)。読み手 = `gh run list --workflow trade-monitor.yml` → `gh run view <id> --log | grep 'SSOT:'`。",
       "note": {
         "2026-12-21": "autopilot 12-21: 条件文の前提「12-21 / 12-22 の平日 run 2 本」は trade-monitor の計画 tick hit rate 16.9% ([[actions-cron-liveness-2026-12-21]] §2) の下では成立しない可能性がある。12-22 run は『PR #429 マージ (12-20 02:41Z) 後に走った schedule run 2 本 (日付不問)』で (a)〜(c) を読む。本日 02:20Z 時点でマージ後の run は 0 本 (最新 12-18 21:21Z)。"
-      }
+      },
+      "resolved": "2026-12-22",
+      "resolution": "✅ (a)〜(c) 成立で resolve (autopilot 2026-12-22、修理 PR #429 merge 8d8d655cc 12-20 02:41Z 後の平日 trade-monitor schedule run 2 本 = 12-21 11:55Z 50795110620 / 12-21 21:07Z 50899364338、いずれも新 cron 分 23 の初 2 run、成果物 raw/trade-logs/2026-12-21-monitor.md 11:56 / 21:08 UTC 節): (a) [SSOT:sltp_checker_active] / [SSOT:status_volume_keeper] / [SSOT:price_shock_rev_auto_demotions] / [SSOT:strategy_status] の行 = 0 (本番 4 本 quiet の持続、engine 値の relay なので誤発火の概念なし) (b) 既存 alert 2 本不変 = 🔴 OANDA heartbeat ERROR [SSOT:oanda.heartbeat] (401 同文、recent_errors 5) + 🔴 LIVE 約定 stale [SSOT:freshness_ui] (351.9 h → 361.1 h) (c) `### 診断` 節なし (検出 2 件が全て SSOT relay = PR #417 の分離規律で LLM 診断 0 行)。doc §4 に転記。2027-01 初営業日の SVK open_failed (401) は本 entry の対象外 (oanda-api-401-token-restore の第 3 の読み手)。"
     },
     {
       "id": "trade-monitor-cron-minute-shift-readout",
