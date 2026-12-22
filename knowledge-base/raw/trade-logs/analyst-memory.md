@@ -7252,6 +7252,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 **NO ACTION推奨**
 **推奨アクション（判断のみ）**: レジームAPIのERROR解消を最優先で確認する。NAV読出不能の解消はKBに記録されたOANDA API 401問題の復旧状況に依存するが、現在のNAV=None状態でのDD計算がJPY台帳（pip台帳 1315.3p）ベースに正しくフォールバックしているかを確認することを推奨する。
 
+### 2026-12-22 (Pre-Tokyo Briefing)
+| PnL合計 | データなし（Cutoff後トレード 0件） |
+| 全体WR | 算出不能（N=0） |
+| 戦略 | N | WR | EV | 判定 |
+> Fidelity Cutoff（2026-04-08）以降、有効トレードN=0。昇格基準（N≥30 & EV≥1.0）・降格基準（N≥30 & EV<-0.5）いずれも評価不能。Sentinel N蓄積進捗：0/30（全戦略）。
+- `r2_shadow_demoted_cell` が Scalp系全体（scalp / scalp_eur / scalp_5m / scalp_5m_gbp / scalp_5m_eur / daytrade_audjpy / daytrade_1h_usdchf）を系統的にブロック。shadow降格セルが多数存在することが実エントリーゼロの主因。
+- `order_bar_dedup` は DT系（EUR / GBPUSD / メイン / GBPJPY）で合計749件。同一バーでの複数注文を排除している正常動作ではあるが、件数の多さはシグナルが発生しているにも関わらず弾かれていることを示す。
+- `rnb_usdjpy:no_signal` 918件：RnBはシグナル条件自体が成立していない（レンジ相場不適合の可能性）。
+- `hedge_block`（daytrade_gbpusd: 56件、daytrade: 47件）：ヘッジ防御が追加フィルターとして機能。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
