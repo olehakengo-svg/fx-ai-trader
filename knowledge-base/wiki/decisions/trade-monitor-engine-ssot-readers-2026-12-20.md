@@ -36,6 +36,8 @@
 
 - 2026-12-20 02:08Z (本 PR、deploy 前の実 payload をローカルで実行): `check_engine_ssots` = `[]`、`check_oanda_heartbeat` = 🔴 1 (401 同文、`nav_at` null = PR #416 以降の dict 初期化)、`check_row_freshness` = 🔴 live stale 337.0 市場 h、`check_system_health` = []。
 
+- 2026-12-22 03:5xZ (postfix readout、autopilot 12-22、registry `trade-monitor-engine-ssot-readers-postfix-readout` **resolve ✅**): PR #429 merge (12-20 02:41Z) 後の平日 schedule run 2 本 = 12-21 11:55Z (run 50795110620) / 21:07Z (50899364338) — 新 cron 分 23 ([[actions-cron-liveness-2026-12-21]]) の初 2 run、12-18 21:21Z 以来。成果物 `raw/trade-logs/2026-12-21-monitor.md` (11:56 / 21:08 UTC 節): (a) `[SSOT:sltp_checker_active]` / `[SSOT:status_volume_keeper]` / `[SSOT:price_shock_rev_auto_demotions]` / `[SSOT:strategy_status]` の行 **0** (4 本 quiet 持続、12-20 02:08Z の陽性対照と同じ) (b) 既存 alert 2 本不変 = 🔴 OANDA heartbeat ERROR `[SSOT:oanda.heartbeat]` (401 同文、recent_errors 5) + 🔴 LIVE 約定 stale `[SSOT:freshness_ui]` (351.9 h → 361.1 h) (c) `### 診断` 節なし (検出 2 件とも SSOT relay = PR #417 の分離規律で LLM 診断 0 行)。本番 `/api/demo/status` 03:45Z: `sltp_checker_active` true / strategy_status blacklist 0 (読み手は引き続き quiet)。次に鳴る見込み = 2027-01 初営業日の SVK `last_error=open_failed` (401 継続時、`oanda-api-401-token-restore` の第 3 の読み手、誤発火ではない)。
+
 ## 5. 関連
 
 - [[2026-12-20-session]] / [[trade-monitor-oanda-heartbeat-blindness-2026-12-14]] §4 (訂正追記) / [[storm-guard-design-2026-09-22]] §3 / [[live-silence-decomposition-agg-kelly-gate-2026-12-10]] / [[nav-floor-f4-estimator-decomposition-2026-09-22]]

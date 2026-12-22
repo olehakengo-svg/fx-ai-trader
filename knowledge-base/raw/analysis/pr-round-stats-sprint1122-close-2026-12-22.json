@@ -1,0 +1,771 @@
+{
+ "since": "2026-11-22",
+ "until": "2026-12-21",
+ "cap": 6,
+ "definition": "sprint-0922-close-review-2026-10-21 §2.1",
+ "records": [
+  {
+   "number": 384,
+   "title": "docs(KB)+registry: sprint-1022 終了レビュー (8 項目 done 8 / 巡目 code 中央値 0 / 到達率 100% / 窓違反 0) + 次 30 日 triage + dd-ledger readout (PR #382 新 writer 初計上 −¥182 一致) (autopilot 2026-11-24、rule:R3)",
+   "merged_at": "2026-11-24T10:20:23Z",
+   "kind": "code",
+   "n_files": 6,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 385,
+   "title": "fix(deps)+fix(app): sentry-sdk 3.0.0 で PR #384 の Render deploy が exit 1 (update_failed) — 上限 pin <3 + Sentry 初期化を fail-open 化 (autopilot 2026-11-24、rule:R3)",
+   "merged_at": "2026-11-24T10:39:41Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 386,
+   "title": "docs(KB): autopilot 11-24 Phase 6 — PR #385 merge / Render deploy live 10:41:23Z (sentry-sdk 2.76.0、storm_guard 状態消失 17 例目) (rule:R3 記録のみ)",
+   "merged_at": "2026-11-24T10:48:36Z",
+   "kind": "docs",
+   "n_files": 2,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 387,
+   "title": "chore(deps)+test+docs(KB): runtime 依存 15 行に上限 pin <次メジャー (Render 11-24 解決版基準、解決結果不変) + registry runtime-dep-upper-bound-audit 前倒し resolve (rule:R3)",
+   "merged_at": "2026-11-25T02:40:07Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 388,
+   "title": "docs(KB): autopilot 2026-11-25 Phase 3-5 記録 — PR #387 merge / Render live 02:41:57Z (build 解決版 15/15 不変) (rule:R3、記録のみ)",
+   "merged_at": "2026-11-25T02:49:19Z",
+   "kind": "docs",
+   "n_files": 2,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 389,
+   "title": "docs(KB)+registry: daily market review 廃止提案 → 期日到来・user 回答なしで既定 (b) 縮退継続を記録 + 反証読み手 120d 起票 (autopilot 11-26、rule:R3)",
+   "merged_at": "2026-11-26T04:56:31Z",
+   "kind": "code",
+   "n_files": 6,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 1,
+    "P3": 0,
+    "total": 1
+   }
+  },
+  {
+   "number": 390,
+   "title": "docs(KB): autopilot 2026-11-26 Phase 3-5 記録 — PR #389 merge / Render deploy live 04:58:16Z",
+   "merged_at": "2026-11-26T05:05:13Z",
+   "kind": "docs",
+   "n_files": 2,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 391,
+   "title": "fix(tools)+docs(KB): kb_rescue_fold — sync_kb_index 再生成の Portfolio 見出しで CONFLICT (cron 4 run 連続 3/3) → 生成見出し block は ours + 座礁 wiki-daily 3 run 分同梱 (rule:R3)",
+   "merged_at": "2026-11-27T05:37:33Z",
+   "kind": "code",
+   "n_files": 13,
+   "rounds": 7,
+   "inline": {
+    "P1": 0,
+    "P2": 8,
+    "P3": 0,
+    "total": 16
+   }
+  },
+  {
+   "number": 392,
+   "title": "docs(KB): autopilot 2026-11-27 Phase 4-5 記録 — PR #391 merge / Render live 05:39Z / Codex 8 巡 (review-ack 1) (rule:R3 記録のみ)",
+   "merged_at": "2026-11-27T05:46:48Z",
+   "kind": "docs",
+   "n_files": 3,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 393,
+   "title": "docs(KB)+registry: 期日到来 7 entry 一括消化 — D1〜D12 / kalman D7 既定確定 + readout 5 件 (rule:R3 記録のみ)",
+   "merged_at": "2026-12-01T03:53:59Z",
+   "kind": "code",
+   "n_files": 6,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 394,
+   "title": "docs(KB): autopilot 2026-12-01 Phase 4 記録 — PR #393 merge / Render live 03:55:50Z (rule:R3 記録のみ)",
+   "merged_at": "2026-12-01T03:57:23Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 395,
+   "title": "feat(tools)+docs(KB): alpha_scan 再較正 tool に層別 count-only 読み手 (--window-to / --count-only / 層 livecell-2026-09-02 陽性対照 462 / --stratum-json / 凍結窓外 fail-closed) — registry alpha-scan-b7-b8-livecell-recheck 先行条件 (i) (rule:R3)",
+   "merged_at": "2026-12-02T02:46:56Z",
+   "kind": "code",
+   "n_files": 7,
+   "rounds": 1,
+   "inline": {
+    "P1": 0,
+    "P2": 1,
+    "P3": 0,
+    "total": 1
+   }
+  },
+  {
+   "number": 396,
+   "title": "docs(KB): autopilot 2026-12-02 Phase 5 記録 — PR #395 merge 9e543fc4c / Render live 02:48:42Z / Codex P2 ×1 消化 (rule:R3 記録のみ)",
+   "merged_at": "2026-12-02T02:50:33Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 397,
+   "title": "docs(KB)+registry: 期日到来 2 entry 消化 — R5 供給ライン空白 30 日 機械記録 + F1 入力 / live_fill_stagnation 閾値再較正 readout = 120h 据え置き (rule:R3 記録のみ)",
+   "merged_at": "2026-12-03T07:10:00Z",
+   "kind": "code",
+   "n_files": 5,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 398,
+   "title": "docs(KB): autopilot 2026-12-03 Phase 4 記録 — PR #397 merge 9691e3471 / Render live 07:11:54Z / Codex findings 0 (rule:R3 記録のみ)",
+   "merged_at": "2026-12-03T07:18:05Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 399,
+   "title": "docs(KB)+registry: dd-ledger broker-close readout = OANDA_SL_TP 0 件 → estimand 再定義で resolve (engine 経路 6/6 一致 +¥20 + CF pin 9+8) / sprint-1122 中間チェック (autopilot 2026-12-04、rule:R3 記録のみ)",
+   "merged_at": "2026-12-04T05:20:44Z",
+   "kind": "code",
+   "n_files": 7,
+   "rounds": 1,
+   "inline": {
+    "P1": 0,
+    "P2": 1,
+    "P3": 0,
+    "total": 2
+   }
+  },
+  {
+   "number": 400,
+   "title": "docs(KB): autopilot 2026-12-04 Phase 4 記録 — PR #399 merge 56c461121 / Render live 05:22:37Z / Codex P2 ×1 消化 / storm_guard 状態消失 24 例目 (rule:R3 記録のみ)",
+   "merged_at": "2026-12-04T05:34:17Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 401,
+   "title": "fix(shadow): R2 shadow demote batch 3 — 持続 CRITICAL 4 セル demote + london_breakout×EUR_USD 保留 (rule:R2)",
+   "merged_at": "2026-12-05T06:54:33Z",
+   "kind": "code",
+   "n_files": 14,
+   "rounds": 1,
+   "inline": {
+    "P1": 0,
+    "P2": 1,
+    "P3": 0,
+    "total": 2
+   }
+  },
+  {
+   "number": 402,
+   "title": "docs(KB): autopilot 2026-12-05 Phase 5 記録 — PR #401 merge / Render live 06:56:15Z / Codex P2 消化 / 実効確認は 12-07",
+   "merged_at": "2026-12-05T06:58:12Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 403,
+   "title": "fix(tools): R2 alert「Apply Demote Suggestion」の registry 読み手が 7 ヶ月空振り (762/762) → sys.path 修理 + fail-loud + subprocess 陽性対照 (rule:R3)",
+   "merged_at": "2026-12-06T04:58:53Z",
+   "kind": "code",
+   "n_files": 10,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 404,
+   "title": "fix(shadow): R2 shadow demote batch 4 — 12-05 保留の london_breakout×EUR_USD を次 cycle 規則 (a) で demote (33 → 34) + 読み手修理の初回 readout 成立 (rule:R2)",
+   "merged_at": "2026-12-06T12:13:34Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 405,
+   "title": "docs(KB): autopilot 2026-12-06 Phase 6 記録 — PR #404 merge / Render live 12:15:14Z / storm_guard 27 例目 (rule:R2 記録)",
+   "merged_at": "2026-12-06T12:16:34Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 406,
+   "title": "fix(tools): be_lock_ab_monitor の entrypoint import 黙殺 + test_disk_guard の時変 proxy pin → 性質 pin (rule:R3) / R2 batch 3+4 実効 readout",
+   "merged_at": "2026-12-07T01:25:20Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 407,
+   "title": "docs(KB): autopilot 2026-12-07 Phase 4 記録 — PR #406 merge / Render live 01:27Z / storm_guard 消失 28 例目",
+   "merged_at": "2026-12-07T02:00:09Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 408,
+   "title": "fix(monitor): trade_monitor の「block_counts異常」検出器が恒真 (693 alert 中 453 本が設計 gate だけ) → stuck-gate 比率 estimand に再定義 (rule:R3) / R2 batch 3+4 実効 readout #2",
+   "merged_at": "2026-12-08T03:48:50Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 2,
+   "inline": {
+    "P1": 0,
+    "P2": 2,
+    "P3": 0,
+    "total": 2
+   }
+  },
+  {
+   "number": 409,
+   "title": "docs(KB): autopilot 2026-12-08 Phase 4 記録 — PR #408 merge / Render live 03:50Z / storm_guard 29 例目",
+   "merged_at": "2026-12-08T03:52:47Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 410,
+   "title": "fix(monitor): trade_monitor.py が鮮度 SSOT を読まず LIVE 約定 stale 中に「異常なし」→ SSOT relay 検出器 + LLM 診断分離 + perf 通知 日 1 回 (rule:R3) / readout 2 件",
+   "merged_at": "2026-12-09T08:36:46Z",
+   "kind": "code",
+   "n_files": 9,
+   "rounds": 1,
+   "inline": {
+    "P1": 0,
+    "P2": 1,
+    "P3": 0,
+    "total": 1
+   }
+  },
+  {
+   "number": 411,
+   "title": "docs(KB): autopilot 2026-12-09 Phase 5 記録 — PR #410 merge / Render live 08:38:29Z / live_fill_row stale 維持",
+   "merged_at": "2026-12-09T08:39:49Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 412,
+   "title": "docs(KB)+fix(monitor): LIVE 無約定 9 日の分解 (agg_kelly gate 27/27・carry_dip 供給 0) + check_open_positions shadow 混入修理 (rule:R3) + relay readout 1/2",
+   "merged_at": "2026-12-10T07:30:21Z",
+   "kind": "code",
+   "n_files": 9,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 413,
+   "title": "docs(KB): autopilot 2026-12-10 Phase 5 記録 — PR #412 merge / Render live 07:32:57Z / storm_guard 状態消失 31 例目 (記録のみ)",
+   "merged_at": "2026-12-10T07:36:58Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 414,
+   "title": "fix(monitor): perf 通知の母集団を 30d rolling に — 8 ヶ月累積 + pool を Shadow復帰候補と誤読 (rule:R3) / relay readout resolve",
+   "merged_at": "2026-12-11T07:48:43Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 1,
+   "inline": {
+    "P1": 0,
+    "P2": 1,
+    "P3": 0,
+    "total": 1
+   }
+  },
+  {
+   "number": 415,
+   "title": "docs(KB): autopilot 2026-12-11 Phase 5 記録 — PR #414 merge / Render live 07:50:17Z / storm_guard 状態消失 32 例目",
+   "merged_at": "2026-12-11T07:52:06Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 416,
+   "title": "fix(monitor): OANDA REST 401 (トークン失効型、12-12 15:26Z〜) を 37h 誰も鳴らさず — status.oanda heartbeat SSOT relay 検出器 (rule:R3) / インシデント記録 + registry 2 entry",
+   "merged_at": "2026-12-14T04:58:02Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 417,
+   "title": "fix(monitor): SSOT relay が鳴った run では check_logs から heartbeat 行を除外 — raw 行が LLM 診断に流れ推測診断が KB に commit (PR #416 後続、rule:R3) / perf-window readout resolve / 12-14 Phase 4-6",
+   "merged_at": "2026-12-14T05:15:25Z",
+   "kind": "code",
+   "n_files": 6,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 418,
+   "title": "docs(KB): autopilot 2026-12-14 Phase 7 記録 — PR #417 merge / heartbeat readout 2/2 resolve ✅ / OANDA 401 継続中 (user 専権)",
+   "merged_at": "2026-12-14T05:17:30Z",
+   "kind": "code",
+   "n_files": 2,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 419,
+   "title": "fix(hook): session-end-save.sh staged 盲点 + fail-loud (rule:R3) / 座礁 2 週間の wiki-daily 成果物 34 ファイル救出 (fold a540dbae7) / registry +1",
+   "merged_at": "2026-12-15T04:01:23Z",
+   "kind": "code",
+   "n_files": 26,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 420,
+   "title": "docs(KB): autopilot 2026-12-15 Phase 5 記録 — PR #419 merge / deploy live 04:03:32Z / 12-13 OANDA 401 初記録 origin 到達",
+   "merged_at": "2026-12-15T04:09:54Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 421,
+   "title": "fix(hook): stale main で拒否された KB work を carrier として kb-rescue/ へ自動退避 + 座礁 21 例目 fold (rule:R3)",
+   "merged_at": "2026-12-16T04:43:06Z",
+   "kind": "code",
+   "n_files": 15,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 422,
+   "title": "docs(KB): autopilot 12-16 record (PR #421 merge / hook 差し替え / registry)",
+   "merged_at": "2026-12-16T04:47:38Z",
+   "kind": "code",
+   "n_files": 2,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 423,
+   "title": "fix(telemetry): carry_dip QUALBAR dedup を class 属性化 + registry carry-dip-supply-drought-watch 期日 readout (供給 0 = CEILING 159.5、構造バグ 0) (rule:R3)",
+   "merged_at": "2026-12-17T06:54:20Z",
+   "kind": "code",
+   "n_files": 7,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 424,
+   "title": "fix(hook): 自動 carrier 退避が主 checkout の pre-push (stale 作業木の check.py) に拒否されていた → versioned git-pre-push.sh + push 失敗理由 fail-loud (rule:R3)",
+   "merged_at": "2026-12-17T07:17:33Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 425,
+   "title": "docs(KB)+registry: 外部仮説スキャン第8次 — 新規採用 0 (5 周連続) / #29 (b) 2 周目 + 第9次 (c) 既定化上程 / ECG forward 参加条件 2 セル到達 / 運用 readout 3 件 (rule:R3)",
+   "merged_at": "2026-12-18T01:35:49Z",
+   "kind": "code",
+   "n_files": 6,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 426,
+   "title": "docs(KB): autopilot 12-18 record — PR #425 merge / deploy live 01:37:49Z (session log Phase 4)",
+   "merged_at": "2026-12-18T01:39:42Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 427,
+   "title": "feat(tool): ECG forward ハーネスに second look 分岐 (--look 2、cutoff 2027-01-31、date gate) + pin 8 本 / registry・pre-reg §11.1 追記 / 運用 readout 2 件 (autopilot 12-19、rule:R3)",
+   "merged_at": "2026-12-19T04:33:22Z",
+   "kind": "code",
+   "n_files": 7,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 428,
+   "title": "docs(KB): autopilot 12-19 record — PR #427 merge / deploy live 04:34:59Z",
+   "merged_at": "2026-12-19T04:42:45Z",
+   "kind": "code",
+   "n_files": 4,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 429,
+   "title": "feat(monitor): engine SSOT 4 本 (sltp / SVK / ps_rev latch / strategy_status) に trade_monitor の読み手 (rule:R3)",
+   "merged_at": "2026-12-20T02:41:24Z",
+   "kind": "code",
+   "n_files": 7,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 430,
+   "title": "docs(KB): autopilot 12-20 record — PR #429 merge 8d8d655cc / deploy live 02:43:14Z / 新 reader 4 本 本番 quiet",
+   "merged_at": "2026-12-20T03:27:16Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 431,
+   "title": "fix(monitor): trade-monitor cron 分 0 → 23 + Render 側 dead-man's switch check_actions_cron_liveness (rule:R3)",
+   "merged_at": "2026-12-21T02:34:06Z",
+   "kind": "code",
+   "n_files": 8,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  },
+  {
+   "number": 432,
+   "title": "docs(KB): autopilot 12-21 record — PR #431 merge / Render cron deploy live / 新検知器 本番 quiet",
+   "merged_at": "2026-12-21T02:47:09Z",
+   "kind": "docs",
+   "n_files": 1,
+   "rounds": 0,
+   "inline": {
+    "P1": 0,
+    "P2": 0,
+    "P3": 0,
+    "total": 0
+   }
+  }
+ ],
+ "summary": {
+  "cap": 6,
+  "classes": {
+   "code": {
+    "n": 30,
+    "median": 0.0,
+    "mean": 0.47,
+    "min": 0,
+    "max": 7,
+    "over_cap": 1,
+    "over_cap_pct": 3.3,
+    "distribution": {
+     "0": 23,
+     "1": 5,
+     "2": 1,
+     "7": 1
+    },
+    "inline_P1": 0,
+    "inline_P2": 16,
+    "inline_P3": 0,
+    "inline_total": 26,
+    "p1_prs": [],
+    "top_rounds": [
+     "#391 7",
+     "#408 2",
+     "#395 1"
+    ]
+   },
+   "docs": {
+    "n": 19,
+    "median": 0,
+    "mean": 0.0,
+    "min": 0,
+    "max": 0,
+    "over_cap": 0,
+    "over_cap_pct": 0.0,
+    "distribution": {
+     "0": 19
+    },
+    "inline_P1": 0,
+    "inline_P2": 0,
+    "inline_P3": 0,
+    "inline_total": 0,
+    "p1_prs": [],
+    "top_rounds": [
+     "#386 0",
+     "#388 0",
+     "#390 0"
+    ]
+   },
+   "all": {
+    "n": 49,
+    "median": 0,
+    "mean": 0.29,
+    "min": 0,
+    "max": 7,
+    "over_cap": 1,
+    "over_cap_pct": 2.0,
+    "distribution": {
+     "0": 42,
+     "1": 5,
+     "2": 1,
+     "7": 1
+    },
+    "inline_P1": 0,
+    "inline_P2": 16,
+    "inline_P3": 0,
+    "inline_total": 26,
+    "p1_prs": [],
+    "top_rounds": [
+     "#391 7",
+     "#408 2",
+     "#395 1"
+    ]
+   }
+  }
+ }
+}
