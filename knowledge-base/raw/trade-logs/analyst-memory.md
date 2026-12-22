@@ -7245,6 +7245,13 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - **DT系（daytrade / daytrade_1h）**：レジームフィルターが機能しない状態でシグナル生成 → `score_gate` / `order_bar_dedup` で二次フィルタがかかっている状況
 - **Scalp系**：レジーム情報不要な構造であっても、Shadow降格が主たる阻害要因であることは変わらない
 
+### 2026-12-22 (Post-Tokyo Report)
+| セッション内 PnL | ¥0 |
+| 勝率 (WR) | N/A |
+### 推奨戦略配分
+**NO ACTION推奨**
+**推奨アクション（判断のみ）**: レジームAPIのERROR解消を最優先で確認する。NAV読出不能の解消はKBに記録されたOANDA API 401問題の復旧状況に依存するが、現在のNAV=None状態でのDD計算がJPY台帳（pip台帳 1315.3p）ベースに正しくフォールバックしているかを確認することを推奨する。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
