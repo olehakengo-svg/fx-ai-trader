@@ -7300,6 +7300,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - `order_bar_dedup`はDT系でシグナル発生の証拠であり、フィルタを通過できていない点を注視する。
 - Scalp系：ボラティリティ判定不能 → spread_guard 閾値との対比が機能しない
 
+### 2026-12-23 (Post-NY Report)
+| WR | — |
+| PnL | **+0.0p** |
+### セッション別 PnL 比較
+| Session | N | WR% | PnL |
+- **本日合計**: N=0 / WR=— / PnL=+0.0p
+- **最も成績が良かったセッション**: 該当なし（全セッション無トレード）
+- **最も成績が悪かったセッション**: 該当なし（同上）
+- **shadow_tracking (17件)**: demoted_cell判定でデモ戦略がシャドウ状態に留まっている。これが転送ゼロの直接原因。
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
