@@ -1,6 +1,6 @@
 # GitHub Actions の mutable tag → commit SHA pin (2026-12-23、rule:R3、autopilot)
 
-**結論**: `.github/workflows/*.yml` の `uses:` 14 行のうち **6 workflow 12 行が `actions/checkout@v4` / `actions/setup-python@v5` の mutable tag** のままだった (semgrep WARNING、[[actions-cron-liveness-2026-12-21]] §5 の R3 候補、[[sprint-1122-close-review-2026-12-22]] §4 #4 (i))。全て ci.yml が既に使っている commit SHA に揃え、`mof-statements-daily.yml` の旧 pin (v4.2.2 / v5.4.0) も同じ SHA に統一した。live パラメータ・シグナル・DB・gate・凍結 pre-reg 非接触、Render 側 deploy なし (workflow のみ)。
+**結論**: `.github/workflows/*.yml` の `uses:` 14 行のうち **6 workflow 12 行が `actions/checkout@v4` / `actions/setup-python@v5` の mutable tag** のままだった (semgrep WARNING、[[actions-cron-liveness-2026-12-21]] §5 の R3 候補、[[sprint-1122-close-review-2026-12-22]] §4 #4 (i))。全て ci.yml が既に使っている commit SHA に揃え、`mof-statements-daily.yml` の旧 pin (v4.2.2 / v5.4.0) も同じ SHA に統一した。live パラメータ・シグナル・DB・gate・凍結 pre-reg 非接触。code 変更は workflow のみだが、同 PR の registry JSON (app.py 実行時読取パス) で Render deploy は発火した (dep-dclke6ff3r2c73c88i70 live 2026-12-23 04:01:17Z、engine tick ok) — 初稿の「deploy なし」は誤りで訂正。PR #435 merge 73aa6bccc 03:59:19Z。
 
 ## §1 なぜ R3 か (構造、統計ではない)
 
