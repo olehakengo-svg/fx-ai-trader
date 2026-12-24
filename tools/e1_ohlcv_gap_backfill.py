@@ -28,12 +28,22 @@
     preflight の `extra_off_grid_or_closed_bars` はファイル全体 (t0 以前の 2014〜2021 年) の
     履歴行で、スライスには入らない。凍結時は `--ohlcv-drop-extra-bars` を併記して通す。
 
+  - **前回複製からの先行充填 (`--prior-fill DIR`、2026-12-24 追加、rule:R3)**: 前回 look の複製
+    (例 `data/cache/e1_ohlcv_postponed/`、出所 = 同じ OANDA mid、取得日 = 前回) に既にある欠落スロット
+    はそこから埋め、残り (前回 window_end 以降に生じた vendor 欠落) だけ OANDA へ要求する。
+    使うのは「src に無く ∧ 窓内の欠落スロットにある ∧ prior にある」行のみ (prior の他の行は見ない)。
+    件数は `filled_from_prior_bars` / `filled_from_fetch_bars` に分けて記録する。
+  - **`--no-fetch`**: OANDA に触らない (client も作らない)。OANDA REST 401 (2026-12-12〜) が凍結日まで続く
+    場合の contingency — 残りは `unfilled_bars` (+ `unfilled_max_run_bars`) として残り、凍結時は
+    `--ohlcv-max-gap-bars N` の明示受容 + verdict への併記が必要になる (黙って受容しない原則は不変)。
+
 Usage:
   python3 tools/e1_ohlcv_gap_backfill.py --dry-run                 # 計画のみ (ネットワーク・書込みなし)
   python3 tools/e1_ohlcv_gap_backfill.py [--src DIR] [--dst DIR] [--look 1|2] [--postponed] \
       [--audit-out raw/bt-results/e1-ohlcv-gap-backfill-<slug>.json]
   # --postponed (§2.5-3、first look のみ): cutoff 11-05T06:33:31Z、dst 既定 data/cache/e1_ohlcv_postponed/
   # exit 2 = いずれかの pair が missing_src / refused_src_index (その pair の古い dst は削除済み)
+  # second look (12-30) contingency: --look 2 --prior-fill data/cache/e1_ohlcv_postponed [--no-fetch]
   # 凍結手順 (手順書 §3): refresh 15m 13 pair → 本 tool → `--preflight-only --ohlcv-src <dst>`
   #   → `--look 1 --slice-ohlcv --ohlcv-src <dst> --ohlcv-drop-extra-bars [--ohlcv-max-gap-bars N]`
 """
@@ -70,6 +80,8 @@ def default_dst(look: int, postponed: bool = False) -> Path:
     suffix = "postponed" if postponed else f"look{look}"
     return ROOT / "data" / "cache" / f"e1_ohlcv_{suffix}"
 PROVENANCE = "oanda_v20 mid M15 (price=M, dailyAlignment=0, alignmentTimezone=UTC), complete candles only"
+PROVENANCE_PRIOR = ("rows copied verbatim from a previous backfill replica (--prior-fill); "
+                    "those rows were themselves " + PROVENANCE)
 
 # OANDA fetch は tools/massive_gap_backfill.py のものを再利用 (5000 本上限のスライス・retry 込み)。
 # tests は fetch_fn を差し替える。
@@ -156,18 +168,36 @@ def plan_pair(df, t0: datetime, cutoff: datetime) -> Dict[str, Any]:
     return plan
 
 
-def fill_pair(df, plan: Dict[str, Any], pair: str, fetch_fn: FetchFn) -> Tuple[Any, Dict[str, Any]]:
-    """欠落スロットだけを fetch_fn の bar で埋めた新 frame と、件数の summary を返す。
+def fill_pair(df, plan: Dict[str, Any], pair: str, fetch_fn: Optional[FetchFn],
+              prior_df=None) -> Tuple[Any, Dict[str, Any]]:
+    """欠落スロットだけを (1) prior_df の既存行 → (2) fetch_fn の bar の順で埋めた新 frame と、
+    件数の summary を返す。
 
-    既存行は不改変 (assert)。fetch_fn が返した欠落外の bar は捨てる。
+    既存行は不改変 (assert)。prior_df / fetch_fn の欠落外の bar は捨てる。fetch_fn が None
+    (--no-fetch) なら prior で埋まらなかったスロットは unfilled のまま残す。
     """
     import pandas as pd
     from tools.massive_gap_backfill import adapt_schema
     missing = set(plan["missing"])
+    # (1) prior 複製にある欠落スロット (行をそのまま使う — 出所は前回の OANDA mid)
+    prior_fill = None
+    prior_n = 0
+    if prior_df is not None and len(prior_df) and missing:
+        pidx = _norm_index(prior_df.index)
+        pf = prior_df.copy()
+        pf.index = pidx
+        hit = [ts for ts, ep in zip(pidx, _epochs(pidx)) if ep in missing]
+        if hit:
+            prior_fill = pf.loc[pd.DatetimeIndex(hit)]
+            prior_fill = prior_fill[~prior_fill.index.duplicated(keep="last")].sort_index()
+            prior_fill = prior_fill[list(df.columns)]        # 列順を src に合わせる
+            prior_n = int(len(prior_fill))
+            missing = missing - set(_epochs(prior_fill.index))
+    runs = _runs(sorted(missing)) if fetch_fn is not None else []
     fetched_idx: List[Any] = []
     fetched_rows: List[Dict[str, float]] = []
     fetched_total = 0
-    for s, e, _n in plan["runs"]:
+    for s, e, _n in runs:
         ws = datetime.fromtimestamp(s, tz=timezone.utc)
         we = datetime.fromtimestamp(e, tz=timezone.utc) + timedelta(seconds=BAR_SEC)
         got = fetch_fn(pair, ws, we)
@@ -183,12 +213,20 @@ def fill_pair(df, plan: Dict[str, Any], pair: str, fetch_fn: FetchFn) -> Tuple[A
                                      "l": float(row["l"]), "c": float(row["c"]),
                                      "volume": float(row.get("volume", 0.0))})
     summary = {"fetched_bars_total": fetched_total, "filled_bars": 0,
-               "unfilled_bars": plan["gap_bars"], "unfilled_first": plan["gap_first"]}
-    if not fetched_rows:
+               "filled_from_prior_bars": 0, "filled_from_fetch_bars": 0,
+               "unfilled_bars": plan["gap_bars"], "unfilled_first": plan["gap_first"],
+               "unfilled_max_run_bars": plan["gap_max_run_bars"]}
+    if not fetched_rows and prior_fill is None:
         return df, summary
-    fill = pd.DataFrame(fetched_rows, index=pd.DatetimeIndex(fetched_idx))
-    fill = fill[~fill.index.duplicated(keep="last")].sort_index()
-    fill = adapt_schema(fill, df)
+    parts = []
+    if fetched_rows:
+        fill_f = pd.DataFrame(fetched_rows, index=pd.DatetimeIndex(fetched_idx))
+        fill_f = fill_f[~fill_f.index.duplicated(keep="last")].sort_index()
+        parts.append(adapt_schema(fill_f, df))
+    if prior_fill is not None:
+        parts.append(prior_fill)
+    fill = pd.concat(parts).sort_index()
+    assert not fill.index.duplicated().any(), "prior と fetch が同じスロットを埋めた"
     src_idx = _norm_index(df.index)
     src = df.copy()
     src.index = src_idx
@@ -199,9 +237,12 @@ def fill_pair(df, plan: Dict[str, Any], pair: str, fetch_fn: FetchFn) -> Tuple[A
     if not back.equals(src):
         raise RuntimeError(f"{pair}: 既存行が改変される (refusing to write)")
     still = [t for t in plan["missing"] if t not in set(_epochs(_norm_index(new.index)))]
-    summary.update({"filled_bars": int(len(fill)), "unfilled_bars": len(still),
+    summary.update({"filled_bars": int(len(fill)), "filled_from_prior_bars": prior_n,
+                    "filled_from_fetch_bars": int(len(fill)) - prior_n,
+                    "unfilled_bars": len(still),
                     "unfilled_first": iso_sec(datetime.fromtimestamp(still[0], tz=timezone.utc))
-                    if still else None})
+                    if still else None,
+                    "unfilled_max_run_bars": max((r[2] for r in _runs(still)), default=0)})
     return new, summary
 
 
@@ -217,22 +258,30 @@ def default_fetch_fn(client) -> FetchFn:
 def run(src_dir: Path, dst_dir: Path, t0: datetime, cutoff: datetime, *,
         pairs: Sequence[str] = INSTRUMENTS, dry_run: bool = False,
         fetch_fn: Optional[FetchFn] = None, audit_out: Optional[Path] = None,
-        out=None) -> Dict[str, Any]:
+        out=None, prior_dir: Optional[Path] = None, no_fetch: bool = False) -> Dict[str, Any]:
     import pandas as pd
     out = out or sys.stdout
+    if no_fetch:
+        fetch_fn = None
     audit: Dict[str, Any] = {
         "tool": "tools/e1_ohlcv_gap_backfill.py", "created_at": iso_sec(datetime.now(timezone.utc)),
         "t0": iso_sec(t0), "cutoff": iso_sec(cutoff), "src_dir": str(src_dir), "dst_dir": str(dst_dir),
         "provenance": PROVENANCE, "dry_run": bool(dry_run), "pairs": {},
+        "prior_fill_dir": str(prior_dir) if prior_dir is not None else None,
+        "provenance_prior": (PROVENANCE_PRIOR if prior_dir is not None else None),
+        "no_fetch": bool(no_fetch),
         "note": ("追加したのは窓内の市場時間 15m スロットのうち src に無い bar のみ。既存行は不改変。"
                  "OANDA の volume は tick 数で MASSIVE の volume と意味が異なる (判定器は mid OHLC のみ使用)。"
                  "値は記録しない (件数・時刻・sha256 のみ)。"),
     }
     print(f"E1 OHLCV gap backfill — t0 {iso_sec(t0)}, cutoff {iso_sec(cutoff)}, src {src_dir}, "
-          f"dst {dst_dir}{' (DRY-RUN: ネットワーク・書込みなし)' if dry_run else ''}", file=out)
+          f"dst {dst_dir}{' (DRY-RUN: ネットワーク・書込みなし)' if dry_run else ''}"
+          f"{', prior-fill ' + str(prior_dir) if prior_dir is not None else ''}"
+          f"{' (NO-FETCH: OANDA 非接触、残りは unfilled)' if no_fetch else ''}", file=out)
     if not dry_run:
         dst_dir.mkdir(parents=True, exist_ok=True)
-    totals = {"gap_bars": 0, "filled_bars": 0, "unfilled_bars": 0}
+    totals = {"gap_bars": 0, "filled_bars": 0, "unfilled_bars": 0,
+              "filled_from_prior_bars": 0, "filled_from_fetch_bars": 0}
     for pair in pairs:
         sp = src_dir / f"{pair}_15m.parquet"
         rec: Dict[str, Any] = {"src": str(sp)}
@@ -272,9 +321,23 @@ def run(src_dir: Path, dst_dir: Path, t0: datetime, cutoff: datetime, *,
             audit["pairs"][pair] = rec
             print(f"  COPY {pair}: gaps 0 → byte copy (rows {len(df)})", file=out)
             continue
-        if fetch_fn is None:
-            raise RuntimeError("fetch_fn が無い (--dry-run 以外は OANDA client が必要)")
-        new, summ = fill_pair(df, plan, pair, fetch_fn)
+        if fetch_fn is None and not no_fetch:
+            raise RuntimeError("fetch_fn が無い (--dry-run / --no-fetch 以外は OANDA client が必要)")
+        prior_df = None
+        if prior_dir is not None:
+            pp = prior_dir / f"{pair}_15m.parquet"
+            if not pp.exists():
+                rec["prior_status"] = "missing"
+            else:
+                prior_df = pd.read_parquet(pp)
+                pidx = _norm_index(prior_df.index)
+                if pidx.duplicated().any() or not pidx.is_monotonic_increasing:
+                    rec["prior_status"] = "refused_index"
+                    prior_df = None
+                else:
+                    rec.update({"prior_status": "used", "prior_src": str(pp),
+                                "prior_sha256": _sha256(pp), "rows_prior": int(len(pidx))})
+        new, summ = fill_pair(df, plan, pair, fetch_fn, prior_df=prior_df)
         new.to_parquet(dp, engine="pyarrow")
         # 書いたものを読み戻して既存行の不改変と行数を再確認
         back = pd.read_parquet(dp)
@@ -285,9 +348,13 @@ def run(src_dir: Path, dst_dir: Path, t0: datetime, cutoff: datetime, *,
                     "dst": str(dp), "dst_sha256": _sha256(dp), "rows_dst": int(len(back))})
         totals["filled_bars"] += summ["filled_bars"]
         totals["unfilled_bars"] += summ["unfilled_bars"]
+        totals["filled_from_prior_bars"] += summ["filled_from_prior_bars"]
+        totals["filled_from_fetch_bars"] += summ["filled_from_fetch_bars"]
         audit["pairs"][pair] = rec
         print(f"  FILL {pair}: gaps {plan['gap_bars']} (runs {plan['gap_runs']}) → filled "
-              f"{summ['filled_bars']}, unfilled {summ['unfilled_bars']}"
+              f"{summ['filled_bars']} (prior {summ['filled_from_prior_bars']} / fetch "
+              f"{summ['filled_from_fetch_bars']}), unfilled {summ['unfilled_bars']}"
+              f"{' (max run ' + str(summ['unfilled_max_run_bars']) + ')' if summ['unfilled_bars'] else ''}"
               f"{' (first ' + str(summ['unfilled_first']) + ')' if summ['unfilled_bars'] else ''}, "
               f"rows {len(df)} → {len(back)}", file=out)
     failed = sorted(p for p, r in audit["pairs"].items()
@@ -295,7 +362,8 @@ def run(src_dir: Path, dst_dir: Path, t0: datetime, cutoff: datetime, *,
     audit["totals"] = totals
     audit["failed_pairs"] = failed
     audit["ok"] = not failed
-    print(f"  totals: gap_bars {totals['gap_bars']}, filled {totals['filled_bars']}, "
+    print(f"  totals: gap_bars {totals['gap_bars']}, filled {totals['filled_bars']} "
+          f"(prior {totals['filled_from_prior_bars']} / fetch {totals['filled_from_fetch_bars']}), "
           f"unfilled {totals['unfilled_bars']}"
           f"{'  FAILED pairs: ' + ','.join(failed) if failed else ''}", file=out)
     if audit_out is not None and not dry_run:
@@ -319,6 +387,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--audit-out", default="",
                     help="既定 raw/bt-results/e1-ohlcv-gap-backfill-<slug>-<date>.json")
     ap.add_argument("--dry-run", action="store_true", help="計画のみ (ネットワーク・書込みなし)")
+    ap.add_argument("--prior-fill", default="",
+                    help="前回 backfill の複製 dir (例 data/cache/e1_ohlcv_postponed)。そこにある欠落スロットは"
+                         " OANDA に要求せず先に埋める (出所は前回の OANDA mid、件数は分けて記録)")
+    ap.add_argument("--no-fetch", action="store_true",
+                    help="OANDA 非接触 (client も作らない)。prior で埋まらない欠落は unfilled のまま残す"
+                         " (OANDA REST 401 継続時の contingency、凍結時は --ohlcv-max-gap-bars N で明示受容)")
     args = ap.parse_args(argv)
     spec = look_spec(args.look, args.postponed)          # postponed は look 1 のみ (ValueError)
     cutoff = parse_utc(args.cutoff or spec["cutoff"])
@@ -329,12 +403,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if src == dst:
         print("REFUSED: --dst は --src と別ディレクトリにすること (共有 cache は改変しない)", file=sys.stderr)
         return 2
+    prior = Path(args.prior_fill).resolve() if args.prior_fill else None
+    if prior is not None and prior in (src, dst):
+        print("REFUSED: --prior-fill は --src / --dst と別ディレクトリにすること", file=sys.stderr)
+        return 2
     slug = spec["slug"]        # look_spec が postponed なら既に "-postponed" 付き (二重付与しない、Codex P2 4191189958)
     audit_out = Path(args.audit_out) if args.audit_out else (
         ROOT / "raw" / "bt-results" /
         f"e1-ohlcv-gap-backfill-{slug}-{datetime.now(timezone.utc):%Y-%m-%d}.json")
     fetch_fn = None
-    if not args.dry_run:
+    if not args.dry_run and not args.no_fetch:
         try:
             from dotenv import load_dotenv
             load_dotenv(ROOT / ".env")
@@ -345,7 +423,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         from modules.oanda_client import OandaClient
         fetch_fn = default_fetch_fn(OandaClient())
     audit = run(src, dst, t0, cutoff, pairs=pairs, dry_run=args.dry_run, fetch_fn=fetch_fn,
-                audit_out=audit_out)
+                audit_out=audit_out, prior_dir=prior, no_fetch=bool(args.no_fetch))
     if not audit["ok"]:
         print(f"FAILED: {','.join(audit['failed_pairs'])} が missing_src / refused — 複製は不完全 "
               f"(当該 pair の古い dst は削除済み)。凍結へ進まない", file=sys.stderr)
