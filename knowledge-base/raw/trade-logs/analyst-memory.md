@@ -7320,6 +7320,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - **order_bar_dedup**（計2,171件）: DT系全般でバー重複排除が作動。同一バー内で複数シグナルが競合している
 - `r2_shadow_demoted_cell`遮断が継続している戦略（scalp_eur、scalp、daytrade_audjpy）については、Shadow評価が回復するまで実質的に執行不能な状態を認識し、N蓄積ゼロのまま時間が経過していることを監視継続
 
+### 2026-12-24 (Post-Tokyo Report)
+| PnL | ¥0 |
+| WR | N/A |
+- **第1因子**: `r2_shadow_demoted_cell` — scalp系全戦略にわたり累計約3,200件超。シャドウR2が降格判定を持続しており、実エントリーへの経路が根本的に閉塞している
+- **第2因子**: `order_bar_dedup` — daytrade系で累計2,500件超。同一バーへの重複注文排除が大量発火 → シグナル発生はしているが、時間足の粒度内で重複とみなされ棄却
+- **第3因子**: `no_signal` (rnb_usdjpy 2,304件) — そもそもシグナル条件を満たさない状態が継続
+- Fidelity Cutoff後 (2026-04-08以降) の有効トレードN=0（本セッション）→ 統計的判断の基盤なし
+- DD防御 **ON (0.2x)** 発動中: Lot Mult 0.2x、現在DD=10.0%（¥35,922 / 1315.3p）。この状態でパラメータを触れば、防御機構の前提が崩れるリスクがある
+- ブロック要因は設計通りの動作（demoted cell / dedup / score gate）であり、異常値ではない
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
