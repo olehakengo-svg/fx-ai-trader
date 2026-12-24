@@ -7310,6 +7310,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - **最も成績が悪かったセッション**: 該当なし（同上）
 - **shadow_tracking (17件)**: demoted_cell判定でデモ戦略がシャドウ状態に留まっている。これが転送ゼロの直接原因。
 
+### 2026-12-24 (Pre-Tokyo Briefing)
+- **前日（2026-12-23）トレード数: 0件**
+- **PnL: ¥0 / WR: N/A**（Cutoff後累計トレードもゼロ）
+- 全27モード中25モードが稼働中だが、シグナル生成から執行まで一件も到達していない
+| 戦略 | N | WR | EV |
+> 昇格基準（N≥30 & EV≥1.0）・降格基準（N≥30 & EV<-0.5）はいずれも評価不能。
+- **r2_shadow_demoted_cell**（計3,127件）: Scalp系・AUDJPYで Shadow評価が降格状態を維持。シグナルが生成されても執行層で遮断されている
+- **order_bar_dedup**（計2,171件）: DT系全般でバー重複排除が作動。同一バー内で複数シグナルが競合している
+- `r2_shadow_demoted_cell`遮断が継続している戦略（scalp_eur、scalp、daytrade_audjpy）については、Shadow評価が回復するまで実質的に執行不能な状態を認識し、N蓄積ゼロのまま時間が経過していることを監視継続
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
