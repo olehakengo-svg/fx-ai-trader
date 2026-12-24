@@ -7340,6 +7340,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - 全50件がデモ止まり（`shadow_tracking`ブロック16件、`shadow_emit_no_lot`2件、`promo_block`2件）
 - DD%: **10.00%、Lot Mult: 0.2x、Defensive: ON**
 
+### 2026-12-24 (Post-NY Report)
+| PnL | **±0.0 pips** |
+| WR | **—** (対象なし) |
+### セッション別PnL比較
+| Session | N | WR% | PnL |
+- **本日合計**: N=0 / WR=— / PnL=±0
+- **最も成績が良かったセッション**: 該当なし（全セッションで執行ゼロ）
+- **最も成績が悪かったセッション**: 該当なし（同上）
+**NO ACTION推奨 — コードは一切変更しない。上記確認のみ実施すること。**
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
