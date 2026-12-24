@@ -7330,6 +7330,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - DD防御 **ON (0.2x)** 発動中: Lot Mult 0.2x、現在DD=10.0%（¥35,922 / 1315.3p）。この状態でパラメータを触れば、防御機構の前提が崩れるリスクがある
 - ブロック要因は設計通りの動作（demoted cell / dedup / score gate）であり、異常値ではない
 
+### 2026-12-24 (Pre-Tokyo Briefing)
+| PnL合計 | データなし（Cutoff後トレード 0件） |
+| 全体WR | N/A |
+| 戦略 | N | WR | EV | 判定 |
+**Cutoff後の有効トレード件数ゼロ。昇格基準（N≥30 & EV≥1.0）・降格基準（N≥30 & EV<-0.5）ともに評価不能。**
+- NAV/Balance: **None**（読み出し不能）
+- OANDA転送率: **SENT=0 / SKIP=50 / Live Rate=0%**
+- 全50件がデモ止まり（`shadow_tracking`ブロック16件、`shadow_emit_no_lot`2件、`promo_block`2件）
+- DD%: **10.00%、Lot Mult: 0.2x、Defensive: ON**
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
