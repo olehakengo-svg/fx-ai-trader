@@ -157,7 +157,9 @@ def test_fill_adds_only_missing_slots_and_keeps_existing_rows(dirs):
     assert not FLOAT_RE.search(text), text
     raw = (dst / "audit.json").read_text(encoding="utf-8")
     assert not FLOAT_RE.search(raw)
-    assert json.loads(raw)["totals"] == {"gap_bars": 4, "filled_bars": 4, "unfilled_bars": 0}
+    assert json.loads(raw)["totals"] == {"gap_bars": 4, "filled_bars": 4, "unfilled_bars": 0,
+                                         "filled_from_prior_bars": 0, "filled_from_fetch_bars": 4}
+    assert json.loads(raw)["prior_fill_dir"] is None and json.loads(raw)["no_fetch"] is False
 
 
 def test_pair_without_gaps_is_byte_copied(dirs):
@@ -284,3 +286,138 @@ def test_window_slots_follow_market_calendar():
     # expected_market_slots は t0 を含む 15m 境界 (06:30Z) から数える → 連続グリッドなら欠落 0
     assert plan["window_slots"] == N_BARS
     assert plan["gap_bars"] == 0
+
+
+# ---------------------------------------------------------------------------
+# --prior-fill / --no-fetch (2026-12-24、second look の OANDA 401 contingency、rule:R3)
+#   前回 backfill の複製 (例 data/cache/e1_ohlcv_postponed) に既にある欠落スロットは
+#   そこから先に埋め (出所は同じ OANDA mid、取得日は前回)、残りだけ fetch_fn へ。
+#   --no-fetch は OANDA に触らず残りを unfilled として黙らずに残す。
+# ---------------------------------------------------------------------------
+
+def _prior_dir(tmp_path: Path, pair: str, slots, base_df: pd.DataFrame) -> Path:
+    """前回複製 = base_df (穴あき) に slots を埋めたもの + 欠落外の余計な行 1 本 (混入テスト用)。"""
+    prior = tmp_path / "prior"
+    prior.mkdir(exist_ok=True)
+    full = _grid(BASE, N_BARS)
+    fill = _frame([full[i] for i in slots], seed=7)
+    df = pd.concat([base_df, fill]).sort_index()
+    df.to_parquet(prior / f"{pair}_15m.parquet", engine="pyarrow")
+    return prior
+
+
+def test_prior_fill_takes_known_slots_then_fetches_only_residual(dirs, tmp_path):
+    src, dst = dirs
+    holes = [10, 11, 12, 50, 51]
+    df = _src_with_holes(holes)
+    _write(src, "GBP_JPY", df)
+    prior = _prior_dir(tmp_path, "GBP_JPY", [10, 11, 12], _src_with_holes(holes + [90]))
+    fake = FakeFetch()
+    out = io.StringIO()
+    audit = gb.run(src, dst, T0, CUTOFF, pairs=("GBP_JPY",), fetch_fn=fake,
+                   prior_dir=prior, audit_out=dst / "audit.json", out=out)
+    rec = audit["pairs"]["GBP_JPY"]
+    assert rec["status"] == "filled"
+    assert rec["filled_from_prior_bars"] == 3 and rec["filled_from_fetch_bars"] == 2
+    assert rec["filled_bars"] == 5 and rec["unfilled_bars"] == 0
+    assert rec["prior_sha256"] and audit["prior_fill_dir"] == str(prior)
+    # fetch は残り run (50-51) の 1 回だけ
+    assert len(fake.calls) == 1
+    assert fake.calls[0][1] == _grid(BASE, N_BARS)[50]
+    back = pd.read_parquet(dst / "GBP_JPY_15m.parquet")
+    bidx = back.index.tz_convert("UTC") if back.index.tz is not None else back.index.tz_localize("UTC")
+    sidx = df.index.tz_convert("UTC") if df.index.tz is not None else df.index.tz_localize("UTC")
+    src_norm = df.copy(); src_norm.index = sidx
+    back_norm = back.copy(); back_norm.index = bidx
+    pd.testing.assert_frame_equal(back_norm.loc[sidx], src_norm)      # 既存行は不改変
+    full = _grid(BASE, N_BARS)
+    added = sorted(set(bidx) - set(sidx))
+    assert [t.to_pydatetime() for t in added] == [full[i] for i in holes]   # prior の余計な行 (90) は入らない
+    # prior から取った 3 本は prior の値そのもの (出所の同一性)
+    prior_df = pd.read_parquet(prior / "GBP_JPY_15m.parquet")
+    pidx = prior_df.index.tz_convert("UTC") if prior_df.index.tz is not None else prior_df.index.tz_localize("UTC")
+    prior_norm = prior_df.copy(); prior_norm.index = pidx
+    want = pd.DatetimeIndex([full[i] for i in (10, 11, 12)])
+    pd.testing.assert_frame_equal(back_norm.loc[want], prior_norm.loc[want])
+    assert not FLOAT_RE.search(out.getvalue())
+    assert not FLOAT_RE.search((dst / "audit.json").read_text(encoding="utf-8"))
+    assert json.loads((dst / "audit.json").read_text(encoding="utf-8"))["totals"] == {
+        "gap_bars": 5, "filled_bars": 5, "unfilled_bars": 0,
+        "filled_from_prior_bars": 3, "filled_from_fetch_bars": 2}
+
+
+def test_no_fetch_leaves_residual_unfilled_and_never_calls_oanda(dirs, tmp_path):
+    src, dst = dirs
+    holes = [10, 11, 12, 50, 51]
+    df = _src_with_holes(holes)
+    _write(src, "AUD_USD", df)
+    prior = _prior_dir(tmp_path, "AUD_USD", [10, 11, 12], _src_with_holes(holes))
+    fake = FakeFetch()
+    out = io.StringIO()
+    audit = gb.run(src, dst, T0, CUTOFF, pairs=("AUD_USD",), fetch_fn=fake,
+                   prior_dir=prior, no_fetch=True, out=out)
+    rec = audit["pairs"]["AUD_USD"]
+    assert fake.calls == []
+    assert rec["status"] == "filled_partial"
+    assert rec["filled_from_prior_bars"] == 3 and rec["filled_from_fetch_bars"] == 0
+    assert rec["unfilled_bars"] == 2 and rec["unfilled_first"] == "2026-07-16T19:00:00Z"
+    assert rec["unfilled_max_run_bars"] == 2
+    assert audit["no_fetch"] is True
+    assert "unfilled 2" in out.getvalue()
+    back = pd.read_parquet(dst / "AUD_USD_15m.parquet")
+    assert len(back) == len(df) + 3
+
+
+def test_no_fetch_without_prior_copies_and_reports_all_gaps(dirs):
+    src, dst = dirs
+    df = _src_with_holes([20, 21])
+    _write(src, "USD_CHF", df)
+    audit = gb.run(src, dst, T0, CUTOFF, pairs=("USD_CHF",), no_fetch=True, out=io.StringIO())
+    rec = audit["pairs"]["USD_CHF"]
+    assert rec["status"] == "filled_partial" and rec["unfilled_bars"] == 2
+    assert rec["filled_bars"] == 0
+    assert len(pd.read_parquet(dst / "USD_CHF_15m.parquet")) == len(df)
+
+
+def test_prior_missing_pair_or_bad_index_is_ignored_with_note(dirs, tmp_path):
+    src, dst = dirs
+    df = _src_with_holes([5])
+    _write(src, "EUR_USD", df)
+    prior = tmp_path / "prior"; prior.mkdir()
+    # pair 不在 → prior なしと同じ (fetch へ)
+    fake = FakeFetch()
+    audit = gb.run(src, dst, T0, CUTOFF, pairs=("EUR_USD",), fetch_fn=fake, prior_dir=prior,
+                   out=io.StringIO())
+    rec = audit["pairs"]["EUR_USD"]
+    assert rec["status"] == "filled" and rec["filled_from_prior_bars"] == 0
+    assert rec["prior_status"] == "missing"
+    # prior の index が重複 → 使わない (refuse、fetch へ)
+    bad = pd.concat([df, df.iloc[[3]]])
+    bad.to_parquet(prior / "EUR_USD_15m.parquet", engine="pyarrow")
+    fake2 = FakeFetch()
+    audit2 = gb.run(src, dst, T0, CUTOFF, pairs=("EUR_USD",), fetch_fn=fake2, prior_dir=prior,
+                    out=io.StringIO())
+    assert audit2["pairs"]["EUR_USD"]["prior_status"] == "refused_index"
+    assert audit2["pairs"]["EUR_USD"]["filled_from_prior_bars"] == 0
+    assert len(fake2.calls) == 1
+
+
+def test_main_no_fetch_does_not_build_oanda_client(tmp_path, monkeypatch):
+    src = tmp_path / "src"; src.mkdir()
+    _write(src, "EUR_JPY", _src_with_holes([5]))
+    seen = {}
+
+    def fake_run(s, d, t0, cutoff, **kw):
+        seen.update(kw); seen["dst"] = d
+        return {"ok": True, "failed_pairs": [], "pairs": {}}
+    monkeypatch.setattr(gb, "run", fake_run)
+    monkeypatch.setattr(gb, "default_fetch_fn", lambda client: (_ for _ in ()).throw(AssertionError("OANDA client built")))
+    rc = gb.main(["--src", str(src), "--dst", str(tmp_path / "dst"), "--look", "2",
+                  "--no-fetch", "--prior-fill", str(tmp_path / "prior")])
+    assert rc == 0
+    assert seen["fetch_fn"] is None and seen["no_fetch"] is True
+    assert seen["prior_dir"] == (tmp_path / "prior").resolve()
+    # --prior-fill は --src / --dst と別ディレクトリ
+    rc2 = gb.main(["--src", str(src), "--dst", str(tmp_path / "dst"), "--look", "2",
+                   "--no-fetch", "--prior-fill", str(tmp_path / "dst")])
+    assert rc2 == 2

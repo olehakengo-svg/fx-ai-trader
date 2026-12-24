@@ -294,6 +294,9 @@
       "reachability": "Claude (autopilot、record-only、値非表示)。cutoff 12-30T06:33:31Z は 12-30 run の後に来るため凍結は 12-31 run (cron 12-31 00:20Z TRIGGERED が催促)。前提 = 本番 /api/positioning/export 到達 + 共有 cache を持つ checkout + artifact 複製。",
       "notes": {
         "2026-11-06": "起票 (autopilot 11-06、first look UNDERPOWERED の固定分岐)。"
+      },
+      "note": {
+        "2026-12-24": "事前点検 ([[e1-second-look-readiness-preflight-2026-12-24]]、cutoff 前・snapshots 非接触): 元凍結 2 本 `--verify` OK / ingest 13 キー fresh / refresh 15m 13/13 末尾 12-24 05:15Z / 窓内 vendor 欠落 1,985 本 (11-05 比 **+121**: GBP_JPY 51 (max run 26) / AUD_USD 48 (26) / EUR_JPY 7 / USD_CHF 6 / GBP_USD 5 / USD_JPY 4) / **補填元 OANDA candles がローカル token でも 401**。処置 (R3): `e1_ohlcv_gap_backfill.py` に `--prior-fill` (11-05 複製から 1,864 本を再利用) + `--no-fetch` を追加、リハーサル (scratch) filled 1,864 / unfilled 121。**12-30 の分岐を今固定**: F0 (401 復旧) = prior-fill + fetch / F1 (401 継続) = prior-fill + `--no-fetch` → `--ohlcv-max-gap-bars N` (pair 別合計の最大、12-24 時点 51) で明示受容 + verdict §8-3 に既知 debit 併記、postpone なし。手順 = 同 §4 (絶対パス、主 checkout の共有 cache)。"
       }
     },
     {
@@ -1951,7 +1954,8 @@
       "note": {
         "2026-12-21": "autopilot 12-21 02:20Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **202.9 h (9 日目、月曜 Tokyo 午前)**。trade-monitor の最新 run は 12-18 21:21Z (12-19/20 は週末で対象外、12-21 00Z/02Z tick は未発火 = GitHub 遅延 median 74 分の範囲内)。本 run 非接触 (user 専権)。副次: 監視 relay 自身の脱落率 (平日計画 tick の 16.9% しか走らない) を [[actions-cron-liveness-2026-12-21]] で計測・dead-man's switch 新設。",
         "2026-12-22": "autopilot 12-22 03:45Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **228.3 h (10 日目、火曜 Tokyo 午後)**。trade-monitor 12-21 11:55Z / 21:07Z (新 cron 分 23 の初 2 run、12-18 21:21Z 以来) が 🔴 relay 継続。本 run 非接触 (user 専権)。sprint-1122 終了レビュー §4 #1 で「401 復旧後の初動 readout 4 件 (F4 NAV / SVK 1 月 RT / U4-(c) RT 実測 / 送信口復旧 ≠ fill 再開)」を事前宣言。",
-        "2026-12-23": "autopilot 12-23 03:16Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **251.8 h (11 日目、水曜 Tokyo 午後)**。trade-monitor 新 cron (分 23) の schedule run 12-22 06:48Z / 15:56Z / 21:30Z 全 success (relay 継続)。本 run 非接触 (user 専権)。"
+        "2026-12-23": "autopilot 12-23 03:16Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **251.8 h (11 日目、水曜 Tokyo 午後)**。trade-monitor 新 cron (分 23) の schedule run 12-22 06:48Z / 15:56Z / 21:30Z 全 success (relay 継続)。本 run 非接触 (user 専権)。",
+        "2026-12-24": "autopilot 12-24 05:16Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 1 (shadow)、初出 12-12 15:26:28Z から **277.8 h (12 日目、木曜 Tokyo 午後)**。🆕 ローカル `.env` の OANDA_TOKEN も candles / account とも 401 (fxtrade / fxpractice、HTTP status のみ記録) = token 失効で Render env 固有ではない。E1 second look (12-30) の補填元にも影響 → contingency を cutoff 前に固定 ([[e1-second-look-readiness-preflight-2026-12-24]] §4 F1)。trade-monitor 新 cron 12-23 06:09Z / 13:56Z / 19:59Z、12-24 00:27Z 全 success (relay 継続)。本 run 非接触 (user 専権)。"
       }
     },
     {
@@ -1981,7 +1985,8 @@
         "2026-12-18": "readout #3 (autopilot 12-18 01:1xZ、期日当日): (a) `git ls-remote origin 'refs/heads/kb-rescue/*'` = **0 本**、cron `KB Rescue Fold` 12-17 06:44Z / 18:07Z とも success で全 0 (c) 主 checkout staged 39 → **40** (12-18 session stub +1、設計どおり増加)、`refs/kb-carrier/last` = b55743b2b **不変** → 自動経路は依然 pre-push 拒否 = **user 操作待ち** ((b-1) `cp scripts/hooks/git-pre-push.sh .git/hooks/pre-push` 未実施、または (b-2) `reset --hard origin/main`)。本 run は index / hooks 非接触。期日 12-18 据え置き (TRIGGERED = user 未対応の検知、12-09 規則; OANDA 401 entry と同じ扱い)。origin 未到達の増分 = 12-17 wiki-daily 成果物 9 ファイル +165 (tree f85ab9b7b)。",
         "2026-12-21": "autopilot 12-21 02:1xZ (readout #6): origin `kb-rescue/*` 0 本、主 checkout staged 45 → **46** (12-21 session stub = 座礁 25 例目候補)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。",
         "2026-12-22": "autopilot 12-22 (readout #7、期日超過 4 日): origin `kb-rescue/*` **0 本**、fold cron 12-21 06:34Z / 21:20Z success (全 0)、`refs/kb-carrier/last` b55743b2b 不変、主 checkout staged 46 → **48** (12-21 wiki-daily 12:07Z succeeded 成果物 + 12-22 session stub = **座礁 25 例目確定**、origin 未到達は 12-16 以降 wiki-daily 5 run 分)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。",
-        "2026-12-23": "autopilot 12-23 (readout #8、期日超過 5 日): origin `kb-rescue/*` **0 本**、`refs/kb-carrier/last` b55743b2b 不変、`.git/hooks/pre-push` 197 byte 旧版、主 checkout staged 48 → **49** (増分 = `sessions/2026-12-23-session.md` stub のみ、12-23 wiki-daily 成果物は未 staged = 26 例目候補)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。"
+        "2026-12-23": "autopilot 12-23 (readout #8、期日超過 5 日): origin `kb-rescue/*` **0 本**、`refs/kb-carrier/last` b55743b2b 不変、`.git/hooks/pre-push` 197 byte 旧版、主 checkout staged 48 → **49** (増分 = `sessions/2026-12-23-session.md` stub のみ、12-23 wiki-daily 成果物は未 staged = 26 例目候補)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。",
+        "2026-12-24": "autopilot 12-24 (readout #9、期日超過 6 日): origin `kb-rescue/*` **0 本**、fold cron 12-23 06:41Z / 19:22Z success (全 0)、`refs/kb-carrier/last` b55743b2b 不変、`.git/hooks/pre-push` 197 byte 旧版、主 checkout staged 49 → **51** (増分 = 12-23 wiki-daily 成果物 + 12-24 session stub) = **座礁 26 例目確定** (12-23 成果物 origin ABSENT)、本 run 成果物 = 27 例目候補。hook install / reset は user 操作のまま、本 run は index / hooks 非接触 (共有 cache の refresh は gitignored parquet のみ)。"
       }
     },
     {
