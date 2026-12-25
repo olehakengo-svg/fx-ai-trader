@@ -7380,6 +7380,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - `daytrade_1h_usdchf`は292件全てが**シャドウ降格セル**でブロック。この戦略×ペアは現行のスクリーニングで構造的に弾かれている状態
 - NAV = `None`、Balance = `None` — OANDAブリッジは接続確認（`Active: True`、Latency 228.1ms）しているが、残高情報が取得できていない
 
+### 2026-12-25 (Post-NY Report)
+| PnL | **+0.0p** |
+| WR | **—（データなし）** |
+### セッションPnL比較
+| Session | N | WR% | PnL |
+- **PnL**: ±0p
+- **トレード数**: 0
+- **WR**: 算定不能
+- 最良セッション：**なし**（全セッション無執行）
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
