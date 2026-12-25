@@ -7360,6 +7360,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - Kellyが負値（-0.223）となっており、リスク管理上の自動抑制が作動
 - EUR/JPY, EUR/USD, GBP/JPY, GBP/USD, USD/JPYの**全5ペアでERROR**
 
+### 2026-12-25 (Post-Tokyo Report)
+| セッション内 PnL | ¥0 |
+| WR | N/A |
+- Fidelity Cutoff後の東京セッション N=0。判断に足るデータが存在しない
+- DD防御 Defensive Mode 発動中（DD 10.0%、Lot Mult 0.2x）。この状態下での戦略変更はリスク管理の二重介入を招く
+- レジーム分類が全5ペア（EUR_JPY / EUR_USD / GBP_JPY / GBP_USD / USD_JPY）でERROR — 市場構造が不明な状況でのパラメータ調整は根拠を持てない
+### 推奨戦略配分
+**NO ACTION推奨**
+| 推奨根拠 | 詳細 |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
