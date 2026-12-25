@@ -71,7 +71,7 @@
     },
     {
       "id": "ws3-t11-anti-hunt-usdjpy-recheck",
-      "active": true,
+      "active": false,
       "type": "shadow_count_decision",
       "entry_type": "sr_anti_hunt_bounce",
       "instrument": "USD_JPY",
@@ -80,7 +80,13 @@
       "n_floor": 30,
       "deadline": "2027-01-31",
       "doc": "knowledge-base/wiki/analyses/ws3-t10-t11-entry-quality-diagnosis-2026-07-11.md",
-      "message": "WS3 T11 診断 (2026-07-11): sr_anti_hunt_bounce×USD_JPY は探索窓で順行 MFE/MAE 非対称 1.71 (h24-48, 持続型・母集団上位2-3%) だが N=19<30 で underpowered。shadow 累積 N>=30 到達で round-1/round-2 と同一の OOS スクリーン (非診断窓 ratio 再計測 + block bootstrap + BH-FDR + first-touch EV レグ + ナイフエッジ3点) を1回限り実施。他4ペア + gbp_deep_pullback×GBP_USD は entry 劣化で close 済み。期日到達で N<30 なら stale レビュー"
+      "message": "WS3 T11 診断 (2026-07-11): sr_anti_hunt_bounce×USD_JPY は探索窓で順行 MFE/MAE 非対称 1.71 (h24-48, 持続型・母集団上位2-3%) だが N=19<30 で underpowered。shadow 累積 N>=30 到達で round-1/round-2 と同一の OOS スクリーン (非診断窓 ratio 再計測 + block bootstrap + BH-FDR + first-touch EV レグ + ナイフエッジ3点) を1回限り実施。他4ペア + gbp_deep_pullback×GBP_USD は entry 劣化で close 済み。期日到達で N<30 なら stale レビュー",
+      "count_basis": "unique",
+      "resolved": "2026-12-25",
+      "resolution": "❌ FAIL — 1 回限り OOS スクリーン (round-1/2 と同一: ratio レグ + 日次ブロック bootstrap + m=1 FDR + 凍結 grid first-touch EV レグ + ナイフエッジ) を 2026-12-25 autopilot が機械実行。母集団 = shadow forward 2026-07-13〜12-16 (監視器 count 38 / unique∧closed N=32、recon_fail 0)。h24 ratio 0.486 (探索窓 1.711、母集団中央 0.88) / boot p 0.819 / 凍結 grid 9 構成 EV 全負 (best tp52_sl28 −1.86、近傍平均 −2.65、隣接正 0/2) / LOFO −3.99 / EV′ −6.14 — 7 gate 中 6 不通過 (通過は N≥30 のみ)。h6〜h96 全 horizon で ratio<0.65 (持続型と逆)、OOS-1 BT 同セル N=8 ratio 0.69 も同方向、実現 shadow EV −2.43 p/t。探索窓の 1.71 は選択バイアス + 小標本 = round-2 と同型の 6 例目。T11 クローズ (5 ペア全 close)、内部母集団の供給枯渇は四重に一致。shadow/live/tier 構成不変 (SHADOW_DEMOTED のまま、4 原則 #3)。🔑 12-06 TRIGGERED → 12-25 まで 19 日放置 = 12-02 session が TRIGGERED を『user 決裁点』に束ねた誤読 (verdict 執行は Claude、user 決裁は PASS 後の LOCK 起案)。詳細: knowledge-base/wiki/decisions/ws3-t11-anti-hunt-usdjpy-oos-verdict-2026-12-25.md / 生値 raw/bt-results/ws3_t11_anti_hunt_usdjpy_oos_2026_12.json",
+      "note": {
+        "2026-12-25": "autopilot 12-25: 監視器 count 38 (12-06 TRIGGERED 以降 +5) / unique 32 で凍結 → verdict FAIL → resolve。optional stopping 露出 (n_decide 30 超過後 19 日分の蓄積) は、判定が全 gate で大差 FAIL のため結論に影響しない。"
+      }
     },
     {
       "id": "sr-anti-hunt-eurjpy-buy-forward-confirm",
@@ -1955,7 +1961,8 @@
         "2026-12-21": "autopilot 12-21 02:20Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **202.9 h (9 日目、月曜 Tokyo 午前)**。trade-monitor の最新 run は 12-18 21:21Z (12-19/20 は週末で対象外、12-21 00Z/02Z tick は未発火 = GitHub 遅延 median 74 分の範囲内)。本 run 非接触 (user 専権)。副次: 監視 relay 自身の脱落率 (平日計画 tick の 16.9% しか走らない) を [[actions-cron-liveness-2026-12-21]] で計測・dead-man's switch 新設。",
         "2026-12-22": "autopilot 12-22 03:45Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **228.3 h (10 日目、火曜 Tokyo 午後)**。trade-monitor 12-21 11:55Z / 21:07Z (新 cron 分 23 の初 2 run、12-18 21:21Z 以来) が 🔴 relay 継続。本 run 非接触 (user 専権)。sprint-1122 終了レビュー §4 #1 で「401 復旧後の初動 readout 4 件 (F4 NAV / SVK 1 月 RT / U4-(c) RT 実測 / 送信口復旧 ≠ fill 再開)」を事前宣言。",
         "2026-12-23": "autopilot 12-23 03:16Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **251.8 h (11 日目、水曜 Tokyo 午後)**。trade-monitor 新 cron (分 23) の schedule run 12-22 06:48Z / 15:56Z / 21:30Z 全 success (relay 継続)。本 run 非接触 (user 専権)。",
-        "2026-12-24": "autopilot 12-24 05:16Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 1 (shadow)、初出 12-12 15:26:28Z から **277.8 h (12 日目、木曜 Tokyo 午後)**。🆕 ローカル `.env` の OANDA_TOKEN も candles / account とも 401 (fxtrade / fxpractice、HTTP status のみ記録) = token 失効で Render env 固有ではない。E1 second look (12-30) の補填元にも影響 → contingency を cutoff 前に固定 ([[e1-second-look-readiness-preflight-2026-12-24]] §4 F1)。trade-monitor 新 cron 12-23 06:09Z / 13:56Z / 19:59Z、12-24 00:27Z 全 success (relay 継続)。本 run 非接触 (user 専権)。"
+        "2026-12-24": "autopilot 12-24 05:16Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 1 (shadow)、初出 12-12 15:26:28Z から **277.8 h (12 日目、木曜 Tokyo 午後)**。🆕 ローカル `.env` の OANDA_TOKEN も candles / account とも 401 (fxtrade / fxpractice、HTTP status のみ記録) = token 失効で Render env 固有ではない。E1 second look (12-30) の補填元にも影響 → contingency を cutoff 前に固定 ([[e1-second-look-readiness-preflight-2026-12-24]] §4 F1)。trade-monitor 新 cron 12-23 06:09Z / 13:56Z / 19:59Z、12-24 00:27Z 全 success (relay 継続)。本 run 非接触 (user 専権)。",
+        "2026-12-25": "autopilot 12-25 06:16Z: 復旧未確認 — heartbeat status error / 401 同文 / nav_at null / open 0、初出 12-12 15:26:28Z から **302.8 h (13 日目、金曜 = クリスマス、Tokyo 午後)**。trade-monitor 新 cron 12-24 08:56Z / 17:19Z / 23:01Z、12-25 06:16Z 全 success (relay 継続)。本 run 非接触 (user 専権)。"
       }
     },
     {
@@ -1986,7 +1993,8 @@
         "2026-12-21": "autopilot 12-21 02:1xZ (readout #6): origin `kb-rescue/*` 0 本、主 checkout staged 45 → **46** (12-21 session stub = 座礁 25 例目候補)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。",
         "2026-12-22": "autopilot 12-22 (readout #7、期日超過 4 日): origin `kb-rescue/*` **0 本**、fold cron 12-21 06:34Z / 21:20Z success (全 0)、`refs/kb-carrier/last` b55743b2b 不変、主 checkout staged 46 → **48** (12-21 wiki-daily 12:07Z succeeded 成果物 + 12-22 session stub = **座礁 25 例目確定**、origin 未到達は 12-16 以降 wiki-daily 5 run 分)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。",
         "2026-12-23": "autopilot 12-23 (readout #8、期日超過 5 日): origin `kb-rescue/*` **0 本**、`refs/kb-carrier/last` b55743b2b 不変、`.git/hooks/pre-push` 197 byte 旧版、主 checkout staged 48 → **49** (増分 = `sessions/2026-12-23-session.md` stub のみ、12-23 wiki-daily 成果物は未 staged = 26 例目候補)。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。",
-        "2026-12-24": "autopilot 12-24 (readout #9、期日超過 6 日): origin `kb-rescue/*` **0 本**、fold cron 12-23 06:41Z / 19:22Z success (全 0)、`refs/kb-carrier/last` b55743b2b 不変、`.git/hooks/pre-push` 197 byte 旧版、主 checkout staged 49 → **51** (増分 = 12-23 wiki-daily 成果物 + 12-24 session stub) = **座礁 26 例目確定** (12-23 成果物 origin ABSENT)、本 run 成果物 = 27 例目候補。hook install / reset は user 操作のまま、本 run は index / hooks 非接触 (共有 cache の refresh は gitignored parquet のみ)。"
+        "2026-12-24": "autopilot 12-24 (readout #9、期日超過 6 日): origin `kb-rescue/*` **0 本**、fold cron 12-23 06:41Z / 19:22Z success (全 0)、`refs/kb-carrier/last` b55743b2b 不変、`.git/hooks/pre-push` 197 byte 旧版、主 checkout staged 49 → **51** (増分 = 12-23 wiki-daily 成果物 + 12-24 session stub) = **座礁 26 例目確定** (12-23 成果物 origin ABSENT)、本 run 成果物 = 27 例目候補。hook install / reset は user 操作のまま、本 run は index / hooks 非接触 (共有 cache の refresh は gitignored parquet のみ)。",
+        "2026-12-25": "autopilot 12-25 (readout #10、期日超過 7 日): origin `kb-rescue/*` **0 本**、`refs/kb-carrier/last` b55743b2b 不変、主 checkout staged 51 → **53** (増分 = 12-24 trade-log + 12-25 session stub)、untracked 12-25 trade-log 1 = **座礁 27 例目確定** (12-24 成果物 origin ABSENT)、本 run 成果物 = 28 例目候補。hook install / reset は user 操作のまま、本 run は index / hooks 非接触。"
       }
     },
     {

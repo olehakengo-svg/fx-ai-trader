@@ -1043,7 +1043,6 @@ def test_real_registry_classification_of_outcome_locks():
                        "project-falsification-f2-wg-live-conversion"):
         assert count_only not in ids, count_only
     for outcome_lock in ("sr-anti-hunt-eurjpy-buy-forward-confirm",
-                         "ws3-t11-anti-hunt-usdjpy-recheck",
                          "rnb-support-bounce-shadow-forward",
                          "hourblock-class-exempt-r2-rollback",
                          "ws3-stage2-underpowered-recheck"):
@@ -1052,6 +1051,10 @@ def test_real_registry_classification_of_outcome_locks():
     # ps-carveout-regate-post-172 (2026-10-10, PR #324) and
     # t9-kalman-d7-live-n10-ev-check (2026-10-30, R2 live stop,
     # kalman-d7-r2-live-stop-2026-10-30).
+    # ws3-t11-anti-hunt-usdjpy-recheck (2026-12-25, one-shot OOS verdict FAIL,
+    # ws3-t11-anti-hunt-usdjpy-oos-verdict-2026-12-25): the deepdive may read the
+    # cell's outcome columns again once the verdict is consumed.
+    assert "ws3-t11-anti-hunt-usdjpy-recheck" not in ids
     assert "ps-carveout-regate-post-172" not in ids
     assert "t9-kalman-d7-live-n10-ev-check" not in ids
 
