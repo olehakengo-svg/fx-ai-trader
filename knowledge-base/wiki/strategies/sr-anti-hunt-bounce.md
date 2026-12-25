@@ -69,6 +69,10 @@
 - `tools/sr_rigor_audit.py` — Wilson + Bonferroni + Quarterly + Trade-Sim audit
 - `strategies/daytrade/sr_anti_hunt_bounce.py`
 
+## 2026-12-25 — ×USD_JPY 1 回限り OOS スクリーン verdict ❌ FAIL (rule:R1、[[ws3-t11-anti-hunt-usdjpy-oos-verdict-2026-12-25]])
+- T11 診断 (07-11) の「×USD_JPY のみ順行非対称 1.71 (h24、探索窓 N=19)」を、shadow forward 2026-07-13〜12-16 (unique N=32、recon_fail 0) で round-1/2 と同一の機械スクリーンにかけた: h24 ratio **0.486** / boot p 0.819 / 凍結 grid (TP 24-35-52 × SL 14-21-28) EV 全負 / LOFO −3.99 / EV′ −6.14 → **FAIL** (通過 gate は N≥30 のみ)。全 horizon で ratio<0.65、OOS-1 BT (N=8) も 0.69、実現 shadow EV −2.43 p/t。
+- 帰結: T11 は 5 ペア全 close。registry `ws3-t11-anti-hunt-usdjpy-recheck` resolved。Status (SHADOW_DEMOTED) / shadow 発火 / live 送信いずれも不変。EUR_JPY BUY forward-confirm (別 registry、user 決裁) は本 verdict の対象外。
+
 ## Tests
 - `tests/test_sr_detector.py`, `tests/test_hunt_analyzer.py`, `tests/test_sr_strategies.py`
 
