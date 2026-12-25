@@ -7350,6 +7350,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - **最も成績が悪かったセッション**: 該当なし（同上）
 **NO ACTION推奨 — コードは一切変更しない。上記確認のみ実施すること。**
 
+### 2026-12-25 (Pre-Tokyo Briefing)
+- PnL合計: **¥0**（トレード発生なし）
+- トレード数: **0**（Cutoff後全期間含む）
+- 全体WR: **計算不能**（N=0）
+| 戦略 | N | WR | EV | 判定 |
+- **SENT: 0 / SKIP: 50 → Live Rate: 0%**
+- OANDA Bridge Blockの主因: `shadow_tracking`（17件）、`shadow_tracking(promo_block:pair_demoted)`（2件）、`agg_kelly=-0.223<0`（1件）
+- Kellyが負値（-0.223）となっており、リスク管理上の自動抑制が作動
+- EUR/JPY, EUR/USD, GBP/JPY, GBP/USD, USD/JPYの**全5ペアでERROR**
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
