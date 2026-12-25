@@ -3,7 +3,7 @@
  "prereg": "knowledge-base/wiki/analyses/ws3-t10-t11-entry-quality-diagnosis-2026-07-11.md §2-3",
  "declaration": "knowledge-base/wiki/decisions/ws3-t11-anti-hunt-usdjpy-oos-verdict-2026-12-25.md §1",
  "rule": "R1",
- "generated_utc": "2026-12-25T06:32:37.596925+00:00",
+ "generated_utc": "2026-12-25T06:55:30.000138+00:00",
  "frozen_utc": "2026-12-25T06:31:29.299227+00:00",
  "rows_sha256": "481a1d5dda4aeb61fae4674cdea98be74b06f0367c74b7ed69b4d0da2867862b",
  "oos_sample": "shadow forward 2026-07-11.. (本番 DB、探索窓 2025-07-08〜2026-06-07 の外、未消費窓)",
@@ -39,6 +39,12 @@
   "direction_counts": {
    "BUY": 30,
    "SELL": 2
+  },
+  "prefill_seconds": {
+   "p50": 84.8,
+   "p90": 114.7,
+   "max": 137.7,
+   "share_le_120s": 0.969
   },
   "n_days": 21,
   "mfe_p50": 8.85,
@@ -85,6 +91,23 @@
    "ev_pips": -2.425,
    "wr": 0.438,
    "sum_pips": -77.6
+  },
+  "sensitivity_next_bar_ev_leg": {
+   "n_sim": 32,
+   "best_ev_adj": -1.365,
+   "best_config": "tp52_sl28",
+   "n_configs_positive": 0,
+   "configs": {
+    "tp24_sl14": -4.849,
+    "tp24_sl21": -5.493,
+    "tp24_sl28": -4.831,
+    "tp35_sl14": -2.712,
+    "tp35_sl21": -3.012,
+    "tp35_sl28": -1.662,
+    "tp52_sl14": -2.296,
+    "tp52_sl21": -2.284,
+    "tp52_sl28": -1.365
+   }
   },
   "ev_leg": {
    "n_sim": 32,

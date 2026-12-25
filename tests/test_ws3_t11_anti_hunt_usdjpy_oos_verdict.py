@@ -155,3 +155,41 @@ def test_freeze_keeps_cell_keys_so_verdict_rows_survive(monkeypatch, tmp_path):
     out = v.run_freeze("http://x")
     assert out["n_contract_count"] == 4 and out["n_verdict"] == 3 and out["n_dedup_excluded"] == 1
     assert all("entry_type" in r and "instrument" in r for r in out["rows"])
+
+
+def test_analyze_invalid_sample_returns_before_any_outcome_statistics():
+    """recon_fail が 10% 超なら ratio / bootstrap / EV grid を計算も出力もしない (§1.5 の前提)。"""
+    df = _df(n=400)
+    rows = []
+    for k in range(20):
+        pos = 5 + k * 6
+        ts = (df.index[pos] + pd.Timedelta(minutes=7)).isoformat()
+        rows.append(_row(entry_time=ts, entry_price=float(df["Close"].values[pos])))
+    for r in rows[:3]:
+        r["entry_price"] = 999.0  # 3/20 = 15% > 10%
+    frozen = {"rows": rows, "n_verdict": len(rows), "primary_h": 24, "cell": "x",
+              "grid": {"tp_grid": [24, 35, 52], "sl_grid": [14, 21, 28], "explore_ratio_h": 1.711},
+              "friction_rt_pips": 2.14}
+    s = v.analyze(frozen, df)
+    assert s["invalid"] is True and s["recon_fail"] == 3
+    for k in ("ratio", "boot_p", "ev_leg", "horizon_table", "realized_shadow", "entries"):
+        assert k not in s, k
+    assert v.evaluate_gates(s)["verdict"] == "INVALID"
+
+
+def test_analyze_reports_next_bar_sensitivity_for_both_legs(monkeypatch):
+    df = _df(n=400)
+    rows = []
+    for k in range(32):
+        pos = 5 + k * 6
+        ts = (df.index[pos] + pd.Timedelta(minutes=7)).isoformat()
+        rows.append(_row(entry_time=ts, entry_price=float(df["Close"].values[pos])))
+    frozen = {"rows": rows, "n_verdict": len(rows), "primary_h": 24, "cell": "x",
+              "grid": {"tp_grid": [24, 35, 52], "sl_grid": [14, 21, 28], "explore_ratio_h": 1.711},
+              "friction_rt_pips": 2.14}
+    monkeypatch.setattr(v, "HORIZONS", [24])
+    s = v.analyze(frozen, df)
+    assert s["prefill_seconds"]["max"] == 420.0
+    assert "sensitivity_next_bar_ratio_h24" in s
+    nb = s["sensitivity_next_bar_ev_leg"]
+    assert nb["n_sim"] == 32 and len(nb["configs"]) == 9

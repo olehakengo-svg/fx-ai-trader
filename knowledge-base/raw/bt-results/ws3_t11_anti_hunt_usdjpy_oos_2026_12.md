@@ -1,6 +1,6 @@
 # WS3 T11 sr_anti_hunt_bounce×USD_JPY OOS verdict (機械判定、rule:R1)
 
-- 生成: 2026-12-25T06:32:37.596925+00:00 / 凍結: 2026-12-25T06:31:29.299227+00:00 / verdict(機械): **FAIL**
+- 生成: 2026-12-25T06:55:30.000138+00:00 / 凍結: 2026-12-25T06:31:29.299227+00:00 / verdict(機械): **FAIL**
 - 母集団: shadow forward since 2026-07-11 (監視器 count 38 / unique∧closed 32 / 整合済 32、recon_fail 0)
 - PASS = A(ratio≥1.2 ∧ boot p≤0.10 (m=1) ∧ unique N≥30) ∧ B(凍結 grid best 3×3 近傍平均 ≥ +0.5 ∧ 隣接過半 EV>0) ∧ knife(LOFO>0 ∧ EV'≥0)。擬似反復 = 日次ブロック + lag1ρ 記録
 

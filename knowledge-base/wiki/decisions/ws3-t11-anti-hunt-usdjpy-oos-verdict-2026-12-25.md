@@ -43,7 +43,7 @@
 
 ## 3. VERDICT (2026-12-25 06:32:37Z、機械判定): ❌ **FAIL — 7 gate 中 6 不通過 (通過は N≥30 のみ)**
 
-**執行記録**: claude 直接実行 (`--verdict --parquet-dir <主 checkout>/data/cache/massive`)、凍結 06:31:29Z → 宣言 §1 06:32:31Z → verdict 06:32:37Z。rows sha256 一致、**recon_fail 0 / 32** (ep が entry bar 範囲外 0 = feed 整合、INVALID 条件に非該当)。生値: `raw/bt-results/ws3_t11_anti_hunt_usdjpy_oos_2026_12.{json,md}`。
+**執行記録**: claude 直接実行 (`--verdict --parquet-dir <主 checkout>/data/cache/massive`)、凍結 06:31:29Z → 宣言 §1 06:32:31Z → verdict 06:32:37Z。 Codex P2 対応 (INVALID 早期 return + 次バー感度の両レグ展開、判定ロジック不変) 後に 06:55:30Z 再生成 — 主判定の全数値は bit-identical (seed 固定)。rows sha256 一致、**recon_fail 0 / 32** (ep が entry bar 範囲外 0 = feed 整合、INVALID 条件に非該当)。生値: `raw/bt-results/ws3_t11_anti_hunt_usdjpy_oos_2026_12.{json,md}`。
 
 ### 3.1 レグ A — ratio (H=24、unique N=32、21 取引日)
 
@@ -54,7 +54,7 @@
 
 - 探索窓の 1.71 は OOS で **0.49 に反転** (母集団中央 0.88 を大きく下回り、逆行優位側)。方向性エッジの再現なし。
 - horizon 持続性 (記述): h6 0.58 / h12 0.63 / h24 0.49 / h48 0.44 / **h96 0.35** — horizon を伸ばすほど悪化 (探索窓の「持続型」と逆)。p(MFE≥15p) は 0.22→0.25→0.41→0.44→0.63 と上昇するが MAE が倍速で膨らむ (h96 MAE p50 50.1p)。
-- 感度 (判定不使用): entry bar を次バーに取ると h24 ratio **0.445** (結論不変)。
+- 感度 (判定不使用、Codex P2 #1 対応で両レグに展開): entry bar を次バーに取る (= pre-fill 価格を完全除外) と h24 ratio **0.445** (結論不変)。pre-fill 露出の実測: entry_time − bar start は p50 **84.8 s** / p90 114.7 s / max **137.7 s** (32 件中 31 件が 120 s 以内) — shadow は closed-bar 評価直後に約定するため、entry bar 内の pre-fill 区間は 15 分 bar の ≤ 15%。
 - lag-1 ρ (mfe−mae、entry 順) = −0.10 — 擬似反復による p の過小評価は示唆されない (そもそも p は 0.82)。
 
 ### 3.2 レグ B — 凍結 grid first-touch EV (hold 24 bars、摩擦 2.14p RT)
@@ -67,6 +67,7 @@
 
 - **9 構成中 正 0**。best tp52_sl28 = −1.86 p/t (TP 12.5% / SL 37.5% / timeout 50.0%)、3×3 近傍平均 **−2.65** (床 +0.5 ✗)、隣接正 **0/2** ✗。
 - fold EV (時系列 3-fold、best 構成): **[+2.21, −5.69, −2.13]** → LOFO (最良 fold 除外) **−3.99** ✗。EV' (timeout pnl→0) **−6.14** ✗。pnl lag-1 ρ −0.09。
+- 感度 (判定不使用): 次バー起点 (pre-fill 除外) の first-touch EV = **9 構成全負** (best tp52_sl28 −1.37、tp24 行 −4.8〜−5.5) — 両レグとも pre-fill 価格の有無で符号・gate 判定は動かない。
 
 ### 3.3 ナイフエッジ 3 点 (FAIL の質的確認)
 1. **擬似反復**: 日次ブロック設計 (21 日) + lag-1 ρ 負〜ゼロ — クラスタ補正で p が下がる余地なし。
@@ -83,6 +84,7 @@
 - 探索窓の ratio 1.71 (N=19) は **選択バイアス + 小標本の上澄み**だった。母集団 63 セルの p90 が 1.19 の分布で N=19 の点推定 1.71 を拾う確率は小さくないし、round-2 の 5 セルも探索窓 EV スクリーンを通過した上で OOS で 4/5 が ratio 崩壊した ([[ws3-round2-explore-prereg-2026-07-10]] §8.3) — 本セルはその 6 例目で、同型の失敗。
 - 本 verdict で **「現行シグナル母集団からの供給は尽きた」** ([[ws3-t10-t11-entry-quality-diagnosis-2026-07-11]] §3、round-2 OOS 0/5、[[friction-adjusted-ev-map-2026-07-07]]) は **四重に一致**。内部母集団に残っていた最後の「蓄積待ちの細い糸」が切れた = 供給ラインは外部仮説 (E1 / ECG / 第 9 次スキャン) のみ、という現行路線 ([[external-hypothesis-scan-2026-07-13]]) に反証なし。
 - live 影響: ゼロ (本セルは 2026-04-28 から SHADOW_DEMOTED、live 送信なし、OANDA 401 中)。shadow 構成も不変 (4 原則 #3)。
+- **測定の限界 (Codex P2 #1、記録)**: 主判定の entry bar は約定 bar 自身で、bar 内の pre-fill 区間 (≤ 137.7 s) の High/Low を含む = 厳密な post-entry 計測ではない (1m 足で bar 残部を再構成すれば厳密化できるが、ローカル 1m cache は 2026-05 で停止)。§1.2 で事前宣言した選択であり、次バー起点の感度 (ratio 0.445 / EV 全負) で両レグとも結論不変なので、事後に主判定を差し替えない (差し替えは post-hoc)。将来の shadow forward スクリーンは **次バー起点を主判定として宣言する**のが筋 (pre-fill を構造的に排除、post-entry 15 分を失うだけ)。
 - **プロセス教訓** (lesson 化はしない、本文書 §0 に記録): registry の TRIGGERED 行を「R1 = user 決裁」と一括りにすると、**user 決裁は昇格段にしか無い pre-reg の verdict 執行まで止まる**。TRIGGERED の読み方: `shadow_count_decision` の「EV 判定を実施せよ」は Claude の機械判定 (round-1/2 と同じ)、user 決裁は PASS 後の LOCK 起案。12-02〜12-25 の 19 日放置はこの誤読。
 
 ## 5. 処分 (§1.5 の固定分岐 = FAIL)

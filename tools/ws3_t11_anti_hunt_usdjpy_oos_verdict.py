@@ -131,6 +131,23 @@ def first_touch(hi, lo, cl, ep, sig, tp_px, sl_px):
     return (cl[-1] - ep) * d, "timeout"
 
 
+def ev_grid_sim(ok_rows, hi_a, lo_a, cl_a, H, configs, pip, offset=0):
+    """各 entry (pos+offset から H bars) で grid 全構成の first-touch pnl (pips) と leg を返す。"""
+    pnl = {cfg: [] for cfg in configs}
+    leg = {cfg: [] for cfg in configs}
+    for x in ok_rows:
+        start = x["pos"] + offset
+        if start + H > len(hi_a):
+            continue
+        sl_ = slice(start, start + H)
+        hi, lo, cl = hi_a[sl_], lo_a[sl_], cl_a[sl_]
+        for (tp, sl) in configs:
+            p, lg = first_touch(hi, lo, cl, x["ep"], x["sig"], tp * pip, sl * pip)
+            pnl[(tp, sl)].append(p / pip)
+            leg[(tp, sl)].append(lg)
+    return pnl, leg
+
+
 def evaluate_gates(s: dict, p_floor: float = FDR_Q) -> dict:
     """§1 の gate 合成。s = cell 分析 dict (ratio / boot_p / n / ev_leg / recon_share)。"""
     e_ = s.get("ev_leg") or {}
@@ -253,8 +270,17 @@ def analyze(frozen: dict, df) -> dict:
          "recon_share": (recon_fail / frozen["n_verdict"]) if frozen["n_verdict"] else None,
          "explore_ratio_h24": frozen["grid"].get("explore_ratio_h"),
          "direction_counts": {d: sum(1 for x in ok_rows if x["sig"] == d) for d in ("BUY", "SELL")}}
+    if s["recon_share"] is not None and s["recon_share"] > INVALID_RECON_SHARE:
+        # §1.5: INVALID は「統計を見ていない」ことが再判定の前提 — ここで打ち切る
+        # (recon 診断のみ返し、ratio / bootstrap / EV grid は計算も出力もしない)
+        s["invalid"] = True
+        return s
     if n == 0:
         return s
+    # pre-fill 露出 (記述): entry_time − bar start。shadow は closed-bar 評価直後に約定するので小さいはず
+    pre = np.array([(pd.Timestamp(x["entry_time"]) - idx[x["pos"]]).total_seconds() for x in ok_rows])
+    s["prefill_seconds"] = {"p50": round(float(np.median(pre)), 1), "p90": round(float(np.percentile(pre, 90)), 1),
+                            "max": round(float(pre.max()), 1), "share_le_120s": round(float((pre <= 120).mean()), 3)}
     rng = np.random.default_rng(r1judge.SEED)
     s.update(r1judge.cell_stats(ok_rows, H, rng))
     adj = {}
@@ -283,16 +309,19 @@ def analyze(frozen: dict, df) -> dict:
     # ── レグ B: 凍結 grid first-touch EV ──
     tp_grid, sl_grid = frozen["grid"]["tp_grid"], frozen["grid"]["sl_grid"]
     configs = [(tp, sl) for tp in tp_grid for sl in sl_grid]
-    pnl = {cfg: [] for cfg in configs}
-    leg = {cfg: [] for cfg in configs}
-    for x in ok_rows:
-        sl_ = slice(x["pos"], x["pos"] + H)
-        hi, lo, cl = hi_a[sl_], lo_a[sl_], cl_a[sl_]
-        for (tp, sl) in configs:
-            p, lg = first_touch(hi, lo, cl, x["ep"], x["sig"], tp * pip, sl * pip)
-            pnl[(tp, sl)].append(p / pip)
-            leg[(tp, sl)].append(lg)
     fr = frozen["friction_rt_pips"]
+    pnl, leg = ev_grid_sim(ok_rows, hi_a, lo_a, cl_a, H, configs, pip, offset=0)
+    # 感度 (記述のみ、判定不使用): entry bar を次バーに取る = pre-fill 価格を両レグから除外
+    pnl_nb, _ = ev_grid_sim(ok_rows, hi_a, lo_a, cl_a, H, configs, pip, offset=1)
+    if pnl_nb[configs[0]]:
+        ev_nb = [float(np.mean(pnl_nb[c])) - fr for c in configs]
+        s["sensitivity_next_bar_ev_leg"] = {
+            "n_sim": len(pnl_nb[configs[0]]),
+            "best_ev_adj": round(max(ev_nb), 3),
+            "best_config": "tp%d_sl%d" % configs[int(np.argmax(ev_nb))],
+            "n_configs_positive": sum(1 for e in ev_nb if e > 0),
+            "configs": {f"tp{c[0]}_sl{c[1]}": round(e, 3) for c, e in zip(configs, ev_nb)},
+        }
     ev = {cfg: float(np.mean(v)) - fr for cfg, v in pnl.items()}
     ev_arr = [ev[cfg] for cfg in configs]
     best_i = int(np.argmax(ev_arr))
