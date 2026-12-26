@@ -50,6 +50,14 @@ BUY-only (compute_rnb_signal は構造上 SELL を返さない — 12.8y 実測 
   一次キー = relax 経由行の reasons marker `[SHADOW_RELAX] <gate>`、二次 = 修理デプロイ前/後。session_hours /
   gate 閾値 / estimand / 採用・棄却境界は不変。修理デプロイ時刻は registry message に追記
 
+- ⏸ **first look 執行 2026-12-26** ([[../decisions/rnb-shadow-forward-first-look-2026-12-26]]、rule:R1 機械判定、Claude 執行):
+  厳格 shadow **N=73** (宣言 N=41 到達 2026-11-06T17:40Z、49 日の optional-stopping 露出を開示) → wins 40 / WR 54.8% /
+  Wilson_lo **43.4%** ≤ 49.0% / Wilson_hi 65.7% ≥ 42.9% / **net EV −3.38 p/t** (t −2.72) = **CONTINUE_TO_82**
+  (どちらの境界でもない)。先頭 41 行・marker 無し副次表 (N=36) も同じ読み。負 EV の主因 = payoff 0.59
+  (trail 後 SL_HIT 30 件 avg +3.3 / 損 SL 18 件 avg −14.3 / TP_HIT 5)。registry n_decide 41→82 (second look、
+  1 回限り、ETA 2027-01 上旬)。second look は LOCK の 2 境界では数学的に到達不能 (9 連勝でも lo 46.8%) =
+  到達時は user 決裁点。shadow/live 構成不変
+
 ## Live Performance
 - LIVE 発火は構造的にゼロ (shadow_only)。shadow 行の蓄積は 2026-09-10 登録
   デプロイから開始 — first look まで成績の中間読みはしない
