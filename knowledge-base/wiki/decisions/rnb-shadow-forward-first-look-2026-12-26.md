@@ -44,7 +44,7 @@
 
 ## 3. VERDICT (2026-12-26 09:55:34Z、機械判定): ⏸ **CONTINUE_TO_82 — 採用・棄却のどちらの境界でもない**
 
-**執行記録**: claude 直接実行 (`--verdict`)、凍結 09:52:50Z → 宣言 §1 (本ファイル保存 09:53:57Z) → verdict 09:55:34Z (md 整形修正後の再生成で数値は bit-identical、seed 固定)。rows sha256 一致、`ambiguous_shadow_with_fill` 0 / `pnl_missing` 0 (INVALID 条件に非該当)。⚠️ 事故記録: verdict 後に走らせた pin テスト 2 本が `FROZEN` を monkeypatch せず `run_freeze(trades=…)` を呼び、実凍結ファイルを合成 3 行で上書きしていた (commit 前に `wc -c` で発見、commit 取消)。autouse fixture で全テストの出力先を tmp に固定 → 本番から**再凍結 (11:49:22Z) で rows sha256 が初回と完全一致** (`632e6acd…`、N=73、閉場中で行の増減なし) → verdict 再生成 (数値 bit-identical)。統計の再計算は同一標本に対する再現であり look の追加消費ではない。生値: `raw/audits/rnb_shadow_forward_first_look_2026_12.{json,md}`。
+**執行記録**: claude 直接実行 (`--verdict`)、凍結 09:52:50Z → 宣言 §1 (本ファイル保存 09:53:57Z) → verdict 09:55:34Z (md 整形修正後の再生成で数値は bit-identical、seed 固定)。rows sha256 一致、`ambiguous_shadow_with_fill` 0 / `pnl_missing` 0 (INVALID 条件に非該当)。⚠️ 事故記録: verdict 後に走らせた pin テスト 2 本が `FROZEN` を monkeypatch せず `run_freeze(trades=…)` を呼び、実凍結ファイルを合成 3 行で上書きしていた (commit 前に `wc -c` で発見、commit 取消)。autouse fixture で全テストの出力先を tmp に固定 → 本番から**再凍結 (11:49:22Z) で rows sha256 が初回と完全一致** (`632e6acd…`、N=73、閉場中で行の増減なし) → verdict 再生成 (数値 bit-identical)。統計の再計算は同一標本に対する再現であり look の追加消費ではない。Codex P2 (PR #441): §1.4 の INVALID 条件 (`ambiguous_shadow_with_fill` / `pnl_missing` > 0) を `analyze()` が強制していなかった → 統計を「計算もしない」早期 return を追加 (pin +1、T11 の P2 と同型)。本凍結は両計数 0 なので判定経路は不変、verdict 再生成で数値 bit-identical。生値: `raw/audits/rnb_shadow_forward_first_look_2026_12.{json,md}`。
 
 | 標本 | N | wins | WR | Wilson_lo | Wilson_hi | gross EV | **net EV (f2.14)** | PF | 境界読み |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|

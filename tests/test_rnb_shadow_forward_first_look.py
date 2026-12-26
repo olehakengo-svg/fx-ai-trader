@@ -175,3 +175,28 @@ def test_analyze_end_to_end_continue_case(tmp_path, monkeypatch):
     assert set(res["strata"]) >= {"marker_yes", "marker_no", "post_deploy"}
     md = fl.render_md(res)
     assert "first look" in md and "marker 無し" in md and "2026-10" in md
+
+
+def test_analyze_invalid_population_returns_before_any_statistics(monkeypatch):
+    """§1.4 (Codex P2, PR #441): 凍結時の除外計数に ambiguous_shadow_with_fill / pnl_missing が
+    1 件でもあれば統計を計算せず INVALID で早期 return する。"""
+    calls = []
+    monkeypatch.setattr(fl, "stats", lambda *a, **k: calls.append(1) or {"n": 0})
+    rows = [_row(1.0 if i % 2 else -1.0, t=f"2026-{10 + i // 28:02d}-{(i % 28) + 1:02d}T10:00:00+00:00")
+            for i in range(45)]
+    good = fl.run_freeze("http://unused", trades=rows)
+    for key in ("ambiguous_shadow_with_fill", "pnl_missing"):
+        bad = dict(good)
+        bad["excluded"] = dict(good["excluded"], **{key: 1})
+        res = fl.analyze(bad)
+        assert res["decision"]["state"] == "INVALID" and key in res["decision"]["detail"]
+        assert "primary" not in res and calls == []
+        assert "INVALID" in fl.render_md(res)
+    # 実データ経路: fill id 付き shadow 行が混ざると freeze の計数に乗り、verdict は INVALID
+    tainted = rows + [_row(5.0, t="2026-12-01T10:00:00+00:00", oanda_trade_id="OANDA-9")]
+    frozen = fl.run_freeze("http://unused", trades=tainted)
+    assert frozen["excluded"]["ambiguous_shadow_with_fill"] == 1
+    assert fl.analyze(frozen)["decision"]["state"] == "INVALID" and calls == []
+    # 対照: 除外 0 なら統計へ進む
+    monkeypatch.undo()
+    assert fl.analyze(good)["decision"]["state"] != "INVALID"

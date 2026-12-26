@@ -1,4 +1,4 @@
-# rnb_support_bounce shadow forward — first look (2026-12-26T11:49:47.382964+00:00)
+# rnb_support_bounce shadow forward — first look (2026-12-26T14:29:48.053833+00:00)
 
 - registry: `rnb-support-bounce-shadow-forward` / 凍結 2026-12-26T11:49:22.355942+00:00 / rows sha256 `632e6acd43d958b4…`
 - 母集団: 厳格 shadow N=73 (宣言 N=41 到達 2026-11-06T17:40:28.019490+00:00)

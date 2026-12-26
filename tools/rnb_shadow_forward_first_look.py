@@ -288,10 +288,39 @@ def _gate_counts(rows: list[dict]) -> dict:
 
 # ───────────────────────────── verdict ─────────────────────────────
 
+INVALID_EXCLUSION_KEYS = ("ambiguous_shadow_with_fill", "pnl_missing")
+
+
+def invalid_reasons(frozen: dict) -> list[str]:
+    """§1.4 INVALID 条件 (fail-loud): 凍結時の除外計数のうち shadow_only 構造保証の破れ
+    (is_shadow=1 なのに fill id) / pnl 欠落が 1 件でもあれば判定しない。"""
+    exc = frozen.get("excluded") or {}
+    out = []
+    for k in INVALID_EXCLUSION_KEYS:
+        v = int(exc.get(k, 0) or 0)
+        if v > 0:
+            out.append(f"{k}={v}")
+    if frozen.get("n_strict") is not None and frozen["n_strict"] != len(frozen.get("rows") or []):
+        out.append(f"n_strict={frozen['n_strict']} != rows={len(frozen.get('rows') or [])}")
+    return out
+
+
 def analyze(frozen: dict) -> dict:
     rows = frozen["rows"]
     if _sha(rows) != frozen["rows_sha256"]:
         raise SystemExit("rows sha256 mismatch — 凍結ファイルが改変されている (判定しない)")
+    bad = invalid_reasons(frozen)
+    if bad:
+        # §1.4: 統計を「計算もしない」早期 return (T11 verdict の Codex P2 と同型)
+        return {
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "registry_id": REGISTRY_ID,
+            "frozen_utc": frozen.get("frozen_utc"),
+            "rows_sha256": frozen["rows_sha256"],
+            "n_strict": frozen.get("n_strict"),
+            "decision": {"state": "INVALID",
+                         "detail": "§1.4 INVALID: " + ", ".join(bad) + " — 判定しない (修理後 1 回だけ再判定可)"},
+        }
     primary = stats(rows)
     dec = decide(primary["n"], primary["wins"], primary["net_ev"])
     sub41 = declared_subset(rows)
@@ -330,6 +359,9 @@ def _fmt_stats(s: dict) -> str:
 
 
 def render_md(res: dict) -> str:
+    if res["decision"]["state"] == "INVALID":
+        return (f"# rnb_support_bounce shadow forward — first look ({res['generated_at']})\n\n"
+                f"- **判定: INVALID** — {res['decision']['detail']}\n")
     p, d = res["primary"], res["decision"]
     hdr = ("| 標本 | N | wins | WR | Wilson_lo | Wilson_hi | gross EV | net EV (f2.14) | PF |\n"
            "|---|---:|---:|---:|---:|---:|---:|---:|---:|")
