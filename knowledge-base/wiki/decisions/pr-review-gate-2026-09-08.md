@@ -216,6 +216,8 @@ counterfactual 3/3 確認。
 **次に同型の指摘が出るならそこ**。恒久解は評価器側から宣言を生成することだが、
 本 PR のスコープ外 (メタ監査 R3 の estimand 宣言表と同じ方向)。
 
+> 🆕 **2026-12-28 着地**: 恒久解 = [[registry-lint-declaration-generation-2026-12-28]] — `tools/prereg_lint_declarations.py` が評価器 AST から宣言を導出して手写し定数と突合、`lint_registry` に同梱 (違反 0 = 本 PR 18 巡の手写しを全て再現)。registry `registry-lint-declaration-generation` resolved。
+
 ### 10 巡目 — 一般化した規則の**適用範囲**が広すぎた
 
 7 巡目で「軸を畳む」、8 巡目で「集合の中身を埋める」、9 巡目で「評価器と同じ呼び出し」と

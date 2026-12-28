@@ -858,6 +858,11 @@ COLLECTION_ELEMENT_FIELDS: dict[
 }
 
 
+# ⚠️ 以下の宣言表 (REQUIRED/OPTIONAL/NUMERIC/INT/STRING/BOOL/EXACT_INT/ENUM/
+# DATE/LEXICAL/SENTINEL/EMPTY_OK/NESTED/COLLECTION) は評価器の写しであり、
+# tools/prereg_lint_declarations.py が評価器の AST から同じ宣言を導出して
+# **突合**する (`--lint` / scripts/check.py / pytest)。評価器に field を足して
+# ここに写し忘れると、その場で違反になる (2026-12-28、rule:R3)。
 # 評価器が float()/int() で数値化するフィールド (dotted / 要素キー)。
 # 値の型まで見ないと `max_age_hours: null` が lint を通り実行時に落ちる
 # (PR #227 Codex P2 4 巡目)。
@@ -1430,7 +1435,33 @@ def lint_registry(triggers: list[dict[str, Any]] | None = None) -> list[str]:
     """
     if triggers is None:
         triggers = load_registry_raw()
-    return lint_schema(triggers) + lint_reachability(triggers)
+    return (lint_schema(triggers) + lint_reachability(triggers)
+            + lint_declarations_safe())
+
+
+def lint_declarations_safe() -> list[str]:
+    """評価器 ⇄ 手写し宣言の突合 (tools/prereg_lint_declarations.py)。
+
+    2026-12-28 (rule:R3、registry `registry-lint-declaration-generation`):
+    本ファイルの NUMERIC_FIELDS / STRING_FIELDS / REQUIRED_FIELDS_BY_TYPE 等は
+    評価器の型強制を**手で写した**宣言で、PR #227 では写し漏れが 11 巡 /
+    25 件出た。評価器の AST から宣言を導出して突合し、乖離を authoring 時に
+    落とす。突合器自身が動かない場合は**空に畳まず**違反として名乗る
+    (「突合した」と「突合できなかった」を区別する — 本ファイルの不変条件)。
+    """
+    try:
+        # script 起動 (`python3 tools/prereg_trigger_watch.py --lint`) では
+        # sys.path[0] = tools/ なので `tools.` パッケージが見えない — 12-06 の
+        # R2 alert 読み手と同じ黙殺経路 ([[lesson-script-entrypoint-import-
+        # silently-empty-2026-12-06]])。root を明示して cron と pytest で同じ
+        # import にする。
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from tools.prereg_lint_declarations import lint_declarations
+        return lint_declarations()
+    except Exception as exc:  # noqa: BLE001 - 突合不能は違反として報告
+        return [f"(declarations) 評価器 ⇄ lint 宣言の突合が実行不能: "
+                f"{type(exc).__name__}: {exc}"]
 
 
 def lint_reachability(triggers: list[dict[str, Any]]) -> list[str]:
@@ -1505,7 +1536,8 @@ def main() -> int:
         errors = lint_registry()
         for e in errors:
             print(f"ERROR {e}", file=sys.stderr)
-        print(f"registry lint (schema + 到達経路): {len(errors)} 件の違反")
+        print(f"registry lint (schema + 到達経路 + 評価器⇄宣言突合): "
+              f"{len(errors)} 件の違反")
         return 1 if errors else 0
     report = build_report()
     if args.json:

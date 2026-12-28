@@ -986,13 +986,18 @@
     },
     {
       "id": "registry-lint-declaration-generation",
-      "active": true,
+      "active": false,
       "type": "conditional_info",
       "deadline": "2026-12-31",
       "condition": "registry lint の検査宣言を評価器側から生成する (手写しの廃止)",
-      "doc": "knowledge-base/wiki/decisions/pr-review-gate-2026-09-08.md",
+      "doc": "knowledge-base/wiki/analyses/registry-lint-declaration-generation-2026-12-28.md",
       "reachability": "セッション作業 (R3): 現行 lint は NUMERIC/STRING/DATE/BOOL/ENUM/INT_MIN 等を 評価器の型強制から**手で写して**おり、PR #227 で同一家系の写し漏れが 11 巡に わたり計 25 件出た。恒久解は評価器側 (_evaluate_trigger_impl の各分岐) から 検査宣言を生成すること。メタ監査 process-meta-audit-2026-09-07 §4.2 R3 の 『estimand 宣言表 + CI 突合チェッカー』(monitoring/estimand_declarations.yml、2026-09-10 着地) の適用先として設計する。期日超過時は TRIGGERED で再起票。",
-      "message": "PR #227 で確立した打ち切り判断の相方。lint の手写しは原理的に評価器と乖離し 続けるため、1 件ずつの修正では終わらない。R3 手続き (365d BT 不要、数学/code derivation を analyses/ に文書化) で実施可。"
+      "message": "PR #227 で確立した打ち切り判断の相方。lint の手写しは原理的に評価器と乖離し 続けるため、1 件ずつの修正では終わらない。R3 手続き (365d BT 不要、数学/code derivation を analyses/ に文書化) で実施可。",
+      "resolved": "2026-12-28",
+      "resolution": "✅ 着地 2026-12-28 (autopilot、rule:R3、期日 12-31 の 3 日前倒し): tools/prereg_lint_declarations.py が評価器 _evaluate_trigger_impl とその呼び先の AST から検査宣言 (添字/任意 field・float/int/bool 強制・== 定数 enum・today との順序比較 / fromisoformat の日付性・!= sentinel・入れ子 dict / コレクション要素キー・if param: の空文字ガード) を導出し、手写し定数 (REQUIRED/OPTIONAL/NUMERIC/INT/STRING/BOOL/EXACT_INT/ENUM/DATE/LEXICAL/SENTINEL/EMPTY_OK/NESTED/COLLECTION) と突合する。lint_registry (--lint / scripts/check.py / pre-commit) に同梱、突合不能は空集合に畳まず違反として名乗る。実行結果 type 11 / field 59 / 違反 0 = 09-10 以降 18 巡の手写しを全て再現。pin tests/test_prereg_lint_declarations.py 19 本 (陽性対照 11: 評価器側 7 / 宣言表側 4、fail-loud、cron 起動形 sys.path[0]=tools/ の subprocess)。導出しないもの = 意味論 (INT_MIN / FLOAT_MIN / SHAPE / HISTORICAL_MODES / 択一 group の選択) は明示。突合の向き = lint は評価器より厳しくてよいが緩くてはならない。詳細: knowledge-base/wiki/analyses/registry-lint-declaration-generation-2026-12-28.md",
+      "note": {
+        "2026-12-28": "autopilot 12-28: 固定日 entry ゼロの空き run で前倒し執行。初回実装は cron 起動形 (sys.path[0]=tools/) で突合が「実行不能」= fail-loud が即検出 → root を sys.path に明示 (12-06 R2 alert 読み手と同経路)。"
+      }
     },
     {
       "id": "ps-seat-supply-hourly-c1-coverage",
