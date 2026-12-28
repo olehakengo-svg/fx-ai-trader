@@ -7399,6 +7399,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - ボラティリティ状態不明のため、DT spread_guard（20%閾値）・Scalp spread_guard（30%閾値）の有効性も評価不能
 | **ロンドンオープン（17:00 JST）** | 英国市場は**ボクシングデー祝日休場**。GBP関連（GBPJPY・GBPUSD・scalp_5m_gbp）は流動性薄。spread拡大→spread_guard発動増加に注意 |
 
+### 2026-12-28 (Post-Tokyo Report)
+| PnL | ¥0 |
+| WR | N/A |
+- Fidelity Cutoff（2026-04-08）以降の **N≥30 に達した戦略が本セッション内で確認できない**
+- レジームAPI が全ペア `ERROR` 返却中であり、現在のATR/ADX水準を定量評価不能
+- DD防御 10%発動中 → lot 0.2x 継続は既定ルール通りで変更の権限・根拠ともに不在
+- Scalp系の `r2_shadow_demoted_cell` ブロックは **システムの自律的リスク回避が機能している**証拠であり、外部介入は不要
+### 推奨戦略配分
+**NO ACTION 推奨**
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
