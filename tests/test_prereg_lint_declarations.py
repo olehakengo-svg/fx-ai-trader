@@ -214,3 +214,60 @@ def test_declared_exceptions_are_anchored_to_the_tables():
     opt["artifact_presence"] = frozenset()
     errs = reconcile(derive_declarations(SRC), _tables(OPTIONAL_FIELDS_BY_TYPE=opt))
     assert any("宙に浮いている" in e for e in errs), errs
+
+
+# ── (c) Codex P2 (PR #443): alias を経ない連鎖アクセス / 解けない形 ─────────
+
+def test_positive_control_chained_subscript_without_alias_is_followed():
+    """`int(trig["source"]["lag_days"])` は内側の trig["source"] だけでなく
+    入れ子キー + 型強制まで導出される (以前は黙って落ちて違反 0 のままだった)。"""
+    src = _mutated(
+        '        src = trig["source"]\n        res = evaluate_csv_row_match(',
+        '        src = trig["source"]\n        _ = int(trig["source"]["lag_days"])\n'
+        '        res = evaluate_csv_row_match(')
+    d = derive_declarations(src)
+    csv = d["types"]["csv_row_match"]
+    assert csv["source.lag_days"]["presence"] == ["required"]
+    assert csv["source.lag_days"]["coercions"] == ["int"]
+    errs = reconcile(d, ptw)
+    assert any("type=csv_row_match" in e and "添字 field" in e
+               and "source.lag_days" in e for e in errs), errs
+    assert any("入れ子 spec" in e and "lag_days" in e for e in errs), errs
+    assert any("INT_FIELDS" in e and "lag_days" in e for e in errs), errs
+
+
+def test_positive_control_chained_get_is_followed():
+    src = _mutated(
+        '        src = trig["source"]\n        res = evaluate_csv_row_match(',
+        '        src = trig["source"]\n        _ = trig.get("source", {}).get("lag_days")\n'
+        '        res = evaluate_csv_row_match(')
+    d = derive_declarations(src)
+    assert d["types"]["csv_row_match"]["source.lag_days"]["presence"] == ["optional"]
+    errs = reconcile(d, ptw)
+    assert any("入れ子 spec" in e and "lag_days" in e for e in errs), errs
+
+
+def test_positive_control_chained_subscript_inside_a_bound_function():
+    """束縛先 (fetch_data_coverage_max の spec) での連鎖も解く。"""
+    src = _mutated('    path = root / spec["path"]\n    if not path.exists():\n        return None\n    try:\n        import pandas as pd',
+                   '    path = root / spec["path"]\n    _ = spec["extra"]["x"]\n    if not path.exists():\n        return None\n    try:\n        import pandas as pd')
+    d = derive_declarations(src)
+    dc = d["types"]["data_coverage"]
+    assert dc["source.extra.x"]["presence"] == ["required"]
+    assert dc["source.extra"]["subkeys"] is True
+    errs = reconcile(d, ptw)
+    assert any("type=data_coverage" in e and "添字 field" in e
+               and "source.extra.x" in e for e in errs), errs
+
+
+def test_unsupported_access_shapes_are_reported_not_treated_as_checked():
+    """非定数キー / 属性経由 / ** 展開で registry を読む形は「突合できない」と名指しする。"""
+    src = _mutated('res = evaluate_deadline_info(trig["deadline"], today)',
+                   'res = evaluate_deadline_info(trig["deadline"], today)\n'
+                   '        _ = trig[ttype]\n        _ = list(trig.items())')
+    d = derive_declarations(src)
+    assert len(d["unsupported"]) == 2, d["unsupported"]
+    errs = reconcile(d, ptw)
+    assert sum("突合できない" in e for e in errs) == 2, errs
+    assert any("非定数キー" in e for e in errs) and any("属性経由" in e for e in errs)
+    assert derive_declarations(SRC)["unsupported"] == []

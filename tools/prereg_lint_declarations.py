@@ -127,19 +127,71 @@ def _str_const(node: ast.AST) -> str | None:
     return None
 
 
-def _key_access(node: ast.AST, var: str) -> tuple[str, str] | None:
-    """`var["k"]` → ("k", "required") / `var.get("k", ...)` → ("k", "optional")。"""
-    if (isinstance(node, ast.Subscript) and _is_name(node.value, var)):
-        k = _str_const(node.slice)
-        if k is not None:
-            return k, "required"
+def _access_parts(node: ast.AST) -> tuple[ast.AST, ast.AST | None, str] | None:
+    """`base["k"]` → (base, key_node, "required") / `base.get("k", ..)` → (base, key_node, "optional")。
+    key_node は定数でないこともある (呼び側が unsupported として報告する)。"""
+    if isinstance(node, ast.Subscript):
+        return node.value, node.slice, "required"
     if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "get" and _is_name(node.func.value, var)
-            and node.args):
-        k = _str_const(node.args[0])
-        if k is not None:
-            return k, "optional"
+            and node.func.attr == "get"):
+        return node.func.value, (node.args[0] if node.args else None), "optional"
     return None
+
+
+def _resolve_chain(node: ast.AST, bases: dict[str, str]
+                   ) -> tuple[str, str] | None:
+    """`trig["a"]["b"]` / `alias.get("c")["d"]` のような**連鎖**を dotted に解く。
+
+    bases: 変数名 → dotted 接頭辞 ("" = registry entry そのもの)。
+    連鎖の根が bases に無ければ None (registry を読んでいない)。
+    非定数キーは呼び側 (`_unsupported`) が別途報告するので、ここでは None。
+    Codex P2 (PR #443): alias を経ない `trig["source"]["lag_days"]` を内側の
+    `trig["source"]` しか認識せず、入れ子キーと型強制を黙って落としていた。
+    """
+    parts = _access_parts(node)
+    if parts is None:
+        return None
+    base, key_node, presence = parts
+    key = _str_const(key_node) if key_node is not None else None
+    if key is None:
+        return None
+    if isinstance(base, ast.Name):
+        if base.id not in bases:
+            return None
+        prefix = bases[base.id]
+        return (f"{prefix}.{key}" if prefix else key), presence
+    inner = _resolve_chain(base, bases)
+    if inner is None:
+        return None
+    return f"{inner[0]}.{key}", presence
+
+
+def _unsupported(node: ast.AST, bases: dict[str, str]) -> str | None:
+    """registry を読んでいるのに dotted に解けない形 — 「検査した」と言えない
+    ので名指しで報告する (黙って通さない)。"""
+    parts = _access_parts(node)
+    if parts is not None:
+        base, key_node, _ = parts
+        rooted = (isinstance(base, ast.Name) and base.id in bases) or \
+            _resolve_chain(base, bases) is not None
+        if rooted and (key_node is None or _str_const(key_node) is None):
+            return f"非定数キーでの読取 (行 {node.lineno}): {ast.unparse(node)}"
+        return None
+    # trig.items() / trig.keys() / **trig / dict(trig) など
+    if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+            and node.value.id in bases and node.attr != "get"):
+        return f"属性経由の読取 (行 {node.lineno}): {ast.unparse(node)}"
+    if (isinstance(node, ast.keyword) and node.arg is None
+            and isinstance(node.value, ast.Name) and node.value.id in bases):
+        return f"** 展開 (行 {node.lineno}): {ast.unparse(node)}"
+    return None
+
+
+def _key_access(node: ast.AST, var: str) -> tuple[str, str] | None:
+    """`var["k"]` → ("k", "required") / `var.get("k", ...)` → ("k", "optional")
+    (連鎖は `_resolve_chain`)。"""
+    r = _resolve_chain(node, {var: ""})
+    return r
 
 
 def _is_stringish(node: ast.AST) -> bool:
@@ -191,6 +243,7 @@ class _Deriver:
         p = _Parents()
         p.visit(self.tree)
         self.parent = p.parent
+        self.unsupported: list[str] = []
         if DISPATCH_FUNC not in self.funcs:
             raise RuntimeError(f"{DISPATCH_FUNC} が見つからない — 宣言を導出できない")
 
@@ -248,6 +301,9 @@ class _Deriver:
                     fields.setdefault(dotted, _Field()).presence.add(presence)
         for stmt in body:
             for node in ast.walk(stmt):
+                bad = _unsupported(node, {TRIG_NAME: "", **aliases})
+                if bad:
+                    self.unsupported.append(f"{DISPATCH_FUNC}: {bad}")
                 acc = self._dotted_access(node, aliases)
                 if acc is None:
                     # 裸の alias (`reqs`) を関数へ渡す → その param を走査
@@ -261,17 +317,25 @@ class _Deriver:
                 f = fields.setdefault(dotted, _Field())
                 f.presence.add(presence)
                 if "." in dotted:
-                    fields.setdefault(dotted.rsplit(".", 1)[0], _Field()).subkeys = True
+                    self._mark_intermediates(dotted, "", fields)
                 self._consume(node, dotted, fields, empty_ok, set(), 0)
+
+    @staticmethod
+    def _mark_intermediates(full: str, root: str, fields: dict[str, _Field]) -> None:
+        """"root.a.b" の中間 "root.a" を添字 dict として記録する (連鎖の各段)。"""
+        rest = full[len(root):].lstrip(".") if full.startswith(root) else full
+        parts = rest.split(".")
+        cur = root
+        for part in parts[:-1]:
+            cur = f"{cur}.{part}" if cur else part
+            mid = fields.setdefault(cur, _Field())
+            mid.presence.add("required")
+            mid.subkeys = True
 
     def _dotted_access(self, node: ast.AST, aliases: dict[str, str]
                        ) -> tuple[str, str] | None:
-        """trig["a"] / alias["b"] / alias.get("c") → (dotted, presence)。"""
-        for var, prefix in [(TRIG_NAME, "")] + [(a, d + ".") for a, d in aliases.items()]:
-            ka = _key_access(node, var)
-            if ka is not None:
-                return prefix + ka[0], ka[1]
-        return None
+        """trig["a"] / alias["b"] / alias.get("c") / trig["a"]["b"] → (dotted, presence)。"""
+        return _resolve_chain(node, {TRIG_NAME: "", **aliases})
 
     # ── 値の消費文脈 (型強制 / == 比較 / 関数への束縛) ──
     def _consume(self, node: ast.AST, dotted: str, fields: dict[str, _Field],
@@ -368,12 +432,16 @@ class _Deriver:
                         isinstance(t, ast.BoolOp) and isinstance(t.op, ast.And)
                         and t.values and _is_name(t.values[0], pname)):
                     f.truthiness_guarded = True
-            # dict として添字 / get
+            # dict として添字 / get (連鎖 `param["a"]["b"]` も解く)
+            bad = _unsupported(node, {pname: dotted})
+            if bad:
+                self.unsupported.append(f"{fn.name}({pname}): {bad}")
             ka = _key_access(node, pname)
             if ka is not None:
                 f.subkeys = True
                 sub = fields.setdefault(f"{dotted}.{ka[0]}", _Field())
                 sub.presence.add(ka[1])
+                self._mark_intermediates(f"{dotted}.{ka[0]}", dotted, fields)
                 self._consume(node, f"{dotted}.{ka[0]}", fields, empty_ok,
                               visited, depth)
             # 型強制 (param 自身が float()/int() 等の引数)
@@ -396,10 +464,14 @@ class _Deriver:
         for ev in elem_vars:
             ed = f"{dotted}[]"
             for node in ast.walk(fn):
+                bad = _unsupported(node, {ev: ed})
+                if bad:
+                    self.unsupported.append(f"{fn.name}({pname}[]): {bad}")
                 ka = _key_access(node, ev)
                 if ka is not None:
                     sub = fields.setdefault(f"{ed}.{ka[0]}", _Field())
                     sub.presence.add(ka[1])
+                    self._mark_intermediates(f"{ed}.{ka[0]}", ed, fields)
                     self._consume(node, f"{ed}.{ka[0]}", fields, empty_ok,
                                   visited, depth)
                 # 要素 var を module 関数へ渡す → 再帰 (要素 = dict)
@@ -433,6 +505,9 @@ def derive_declarations(source: str | None = None) -> dict[str, Any]:
         "dispatch": DISPATCH_FUNC,
         "types": types,
         "common": {k: v.to_json() for k, v in sorted(common_fields.items())},
+        # dotted に解けない registry 読取 (非定数キー / 属性経由 / ** 展開)。
+        # 空でなければ reconcile が違反として報告する = 「検査した」と言わない。
+        "unsupported": sorted(set(d.unsupported)),
     }
 
 
@@ -489,6 +564,10 @@ def reconcile(derived: dict[str, Any], tables: Any, *,
     T = _hand_tables(tables)
     errors: list[str] = []
     types = derived["types"]
+    for u in derived.get("unsupported", []):
+        errors.append(
+            f"評価器が registry を dotted に解けない形で読む — 突合できない: {u} "
+            "(定数キーの添字 / .get に書き直すか、本突合器を拡張せよ)")
 
     # (0) type 集合
     hand_types = set(T["REQUIRED_FIELDS_BY_TYPE"])

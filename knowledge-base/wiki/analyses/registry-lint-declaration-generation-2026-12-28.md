@@ -10,7 +10,7 @@
 |---|---|---|
 | 導出器 + 突合器 | `tools/prereg_lint_declarations.py` | 評価器 (`tools/prereg_trigger_watch.py::_evaluate_trigger_impl` とその呼び先) の **AST** から検査宣言を導出し、同ファイルの手写し定数と突合 |
 | lint 同梱 | `tools/prereg_trigger_watch.py::lint_registry` → `lint_declarations_safe` | `--lint` / `scripts/check.py` (pre-commit) / Tier-A cron の lint 経路で毎回突合。突合器自身が動かない場合は**空に畳まず**違反として名乗る |
-| pin | `tests/test_prereg_lint_declarations.py` (19 本) | 実評価器 ⇄ 実宣言表の整合 1 本 + 導出結果の構造 pin + **陽性対照 11 本** (評価器側 7 / 宣言表側 4) + fail-loud + cron 起動形 (sys.path[0] = tools/) の subprocess 2 本 |
+| pin | `tests/test_prereg_lint_declarations.py` (23 本) | 実評価器 ⇄ 実宣言表の整合 1 本 + 導出結果の構造 pin + **陽性対照 15 本** (評価器側 7 + 連鎖 3 + 解けない形 1 / 宣言表側 4) + fail-loud + cron 起動形 (sys.path[0] = tools/) の subprocess 2 本 |
 
 実行結果 (2026-12-28): `type 11 / field 59 / 違反 0 件` — 導出が 09-10 以降 18 巡で積み上がった手写し宣言表を**全て再現**した (= 手写しは現時点で正しい。恒久解の価値は「次に乖離したとき」にある)。
 
@@ -82,7 +82,8 @@ cron 起動形: `python3 tools/prereg_trigger_watch.py --lint` は `sys.path[0] 
 
 ## 5. 限界 (明示)
 
-- 導出は **構文パターン**に依存する (`trig["k"]` / `trig.get("k")` / `float(...)` / `for v in param` / `if param:` / `today > param` / `fromisoformat(param)`)。評価器が別の書き方 (例: `operator.itemgetter`、`**trig` 展開、`getattr`) に変わると「読まない」と導出され、**lint 側が余計**として落ちる = 気付く方向 (黙って通る方向ではない)。
+- 導出は **構文パターン**に依存する (`trig["k"]` / `trig.get("k")` / 連鎖 `trig["a"]["b"]` / `float(...)` / `for v in param` / `if param:` / `today > param` / `fromisoformat(param)`)。registry を読んでいるのに dotted に解けない形 (非定数キー `trig[var]`、属性経由 `trig.items()`、`**trig` 展開) は **「突合できない」の違反として名指し**する (「検査した」と言わない、Codex P2 PR #443)。評価器が別の書き方 (例: `operator.itemgetter`、`getattr`) に変わると「読まない」と導出され、**lint 側が余計**として落ちる = 気付く方向 (黙って通る方向ではない)。
+- 🔑 **Codex P2 (PR #443、初回実装の盲点)**: alias を経ない連鎖 `int(trig["source"]["lag_days"])` を内側の `trig["source"]` しか認識せず、入れ子キーと型強制を**黙って落として違反 0 のまま**だった = 突合器自身が「通っている ≠ 正しい」の型を 1 つ抱えていた。`_resolve_chain` で連鎖を再帰的に解き (dispatch / 束縛先 / 要素 var の 3 経路)、中間 dict を添字 dict として記録。陽性対照 +4 (連鎖添字 / 連鎖 get / 束縛先の連鎖 / 解けない形 2 種)。
 - `since` が shadow_count_decision / live_count_decision では文字列として API に渡るだけで date 検証されないが、lint は `DATE_FIELDS` (全 type 共通) で検査する = lint が厳しい側。
 - 意味論 (§3.2) は手書きのまま。下限や形の写し違いは本突合の対象外。
 - 導出器のテストは実評価器 source の改変で行うため、評価器のリファクタで改変点の文字列が変わると陽性対照の `assert SRC.count(old) == 1` が落ちる (= 陽性対照の張り替えを要求する、意図どおり)。
