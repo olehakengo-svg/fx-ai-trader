@@ -7409,6 +7409,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 ### 推奨戦略配分
 **NO ACTION 推奨**
 
+### 2026-12-28 (Post-London Report)
+| PnL | **0 pip / ¥0** |
+| WR | **計算不能（N=0）** |
+| PnL | ¥0 | ¥0 |
+| WR | - | - |
+### 推奨戦略配分
+**NO ACTION推奨**
+- レジーム情報が全ペアERROR → 戦略の前提条件が不成立
+- DD防御0.2x（Defensive ON）が継続 — EQ Peak ¥359,288 / Current ¥323,366 / DD ¥35,922（約10.0%）
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
