@@ -271,3 +271,34 @@ def test_unsupported_access_shapes_are_reported_not_treated_as_checked():
     assert sum("突合できない" in e for e in errs) == 2, errs
     assert any("非定数キー" in e for e in errs) and any("属性経由" in e for e in errs)
     assert derive_declarations(SRC)["unsupported"] == []
+
+
+def test_optional_intermediate_dict_keeps_its_get_presence():
+    """`src = trig.get("source", {...})` なら source は optional のまま (子孫の添字で
+    required に昇格させない)。宣言表を optional に直せば違反 0 になる (Codex P2 2 巡目)。"""
+    src = _mutated('        src = trig["source"]\n        res = evaluate_csv_row_match(',
+                   '        src = trig.get("source", {"path": "missing.csv", "match": []})\n'
+                   '        res = evaluate_csv_row_match(')
+    d = derive_declarations(src)
+    csv = d["types"]["csv_row_match"]
+    assert csv["source"]["presence"] == ["optional"] and csv["source"]["subkeys"] is True
+    assert csv["source.match"]["presence"] == ["required"]
+    errs = reconcile(d, ptw)
+    assert any("type=csv_row_match" in e and "添字 field" in e and "'source'" in e
+               for e in errs), errs
+    req = dict(ptw.REQUIRED_FIELDS_BY_TYPE)
+    req["csv_row_match"] = ("source.path", "source.match")
+    opt = dict(ptw.OPTIONAL_FIELDS_BY_TYPE)
+    opt["csv_row_match"] = opt["csv_row_match"] | {"source"}
+    assert reconcile(d, _tables(REQUIRED_FIELDS_BY_TYPE=req,
+                                OPTIONAL_FIELDS_BY_TYPE=opt)) == []
+
+
+def test_chained_get_intermediate_is_optional_and_subscripted_leaf_is_required():
+    src = _mutated('res = evaluate_deadline_info(trig["deadline"], today)',
+                   'res = evaluate_deadline_info(trig["deadline"], today)\n'
+                   '        _ = trig.get("grace", {})["days"]')
+    d = derive_declarations(src)
+    di = d["types"]["deadline_info"]
+    assert di["grace"]["presence"] == ["optional"] and di["grace"]["subkeys"] is True
+    assert di["grace.days"]["presence"] == ["required"]

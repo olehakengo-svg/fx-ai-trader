@@ -166,6 +166,35 @@ def _resolve_chain(node: ast.AST, bases: dict[str, str]
     return f"{inner[0]}.{key}", presence
 
 
+def _chain_hops(node: ast.AST, bases: dict[str, str]
+                ) -> tuple[str, list[tuple[str, str]]] | None:
+    """連鎖の各段を (dotted, presence) で列挙する。戻り値 = (根の接頭辞, hops)。
+
+    中間 dict の presence は**その段のアクセス形** (`["k"]` = required /
+    `.get("k", default)` = optional) から取る。子孫が添字されるからといって
+    中間を required に昇格させない — `trig.get("source", {...})["path"]` は
+    source 欠落を評価器が許す (Codex P2 PR #443 2 巡目)。根 (alias / param)
+    自身の presence は alias 代入時 / 束縛時に記録済みなので hops に含めない。
+    """
+    parts = _access_parts(node)
+    if parts is None:
+        return None
+    base, key_node, presence = parts
+    key = _str_const(key_node) if key_node is not None else None
+    if key is None:
+        return None
+    if isinstance(base, ast.Name):
+        if base.id not in bases:
+            return None
+        prefix = bases[base.id]
+        return prefix, [((f"{prefix}.{key}" if prefix else key), presence)]
+    inner = _chain_hops(base, bases)
+    if inner is None:
+        return None
+    prefix, hops = inner
+    return prefix, hops + [(f"{hops[-1][0]}.{key}", presence)]
+
+
 def _unsupported(node: ast.AST, bases: dict[str, str]) -> str | None:
     """registry を読んでいるのに dotted に解けない形 — 「検査した」と言えない
     ので名指しで報告する (黙って通さない)。"""
@@ -316,20 +345,23 @@ class _Deriver:
                 dotted, presence = acc
                 f = fields.setdefault(dotted, _Field())
                 f.presence.add(presence)
-                if "." in dotted:
-                    self._mark_intermediates(dotted, "", fields)
+                self._record_hops(node, {TRIG_NAME: "", **aliases}, fields)
                 self._consume(node, dotted, fields, empty_ok, set(), 0)
 
     @staticmethod
-    def _mark_intermediates(full: str, root: str, fields: dict[str, _Field]) -> None:
-        """"root.a.b" の中間 "root.a" を添字 dict として記録する (連鎖の各段)。"""
-        rest = full[len(root):].lstrip(".") if full.startswith(root) else full
-        parts = rest.split(".")
-        cur = root
-        for part in parts[:-1]:
-            cur = f"{cur}.{part}" if cur else part
-            mid = fields.setdefault(cur, _Field())
-            mid.presence.add("required")
+    def _record_hops(node: ast.AST, bases: dict[str, str],
+                     fields: dict[str, _Field]) -> None:
+        """連鎖の中間段を**実際のアクセス形の presence** で記録し、根と中間を
+        添字 dict (subkeys) として印す。葉は呼び側が記録する。"""
+        r = _chain_hops(node, bases)
+        if r is None:
+            return
+        prefix, hops = r
+        if prefix:
+            fields.setdefault(prefix, _Field()).subkeys = True
+        for d, pres in hops[:-1]:
+            mid = fields.setdefault(d, _Field())
+            mid.presence.add(pres)
             mid.subkeys = True
 
     def _dotted_access(self, node: ast.AST, aliases: dict[str, str]
@@ -441,7 +473,7 @@ class _Deriver:
                 f.subkeys = True
                 sub = fields.setdefault(f"{dotted}.{ka[0]}", _Field())
                 sub.presence.add(ka[1])
-                self._mark_intermediates(f"{dotted}.{ka[0]}", dotted, fields)
+                self._record_hops(node, {pname: dotted}, fields)
                 self._consume(node, f"{dotted}.{ka[0]}", fields, empty_ok,
                               visited, depth)
             # 型強制 (param 自身が float()/int() 等の引数)
@@ -471,7 +503,7 @@ class _Deriver:
                 if ka is not None:
                     sub = fields.setdefault(f"{ed}.{ka[0]}", _Field())
                     sub.presence.add(ka[1])
-                    self._mark_intermediates(f"{ed}.{ka[0]}", ed, fields)
+                    self._record_hops(node, {ev: ed}, fields)
                     self._consume(node, f"{ed}.{ka[0]}", fields, empty_ok,
                                   visited, depth)
                 # 要素 var を module 関数へ渡す → 再帰 (要素 = dict)
