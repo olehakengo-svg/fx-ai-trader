@@ -7459,6 +7459,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - レジーム情報が全ペアERRORのため、戦略選択の前提条件が欠落している
 - OANDA転送率 **0%（50件全SKIP）** — 仮にシグナルが発生しても本番口座への反映経路が機能していない
 
+### 2026-12-29 (Post-NY Report)
+| WR | — |
+| PnL | **+0.0p** |
+- `r2_shadow_demoted_cell` によるScalpおよびDaytrade系の大量ブロック
+- `order_bar_dedup` による複数Daytradeモードの重複排除
+- DD防御 **0.2x Lot Mult** によるポジションサイズ圧縮（defensive mode継続中）
+- `rnb_usdjpy:no_signal` の累積4,337件（最大ブロック源）
+### セッション別PnL比較
+| Session | N | WR% | PnL |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
