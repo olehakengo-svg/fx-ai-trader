@@ -7429,6 +7429,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - トレンド/レンジの識別（DT vs Scalp 有利判断）
 - spread_guard閾値の動的適用（ATR連動分）
 
+### 2026-12-29 (Post-Tokyo Report)
+| PnL | ¥0 |
+| 勝率 (WR) | N/A |
+- **Shadow降格セル**: scalp系4戦略で合計3,383件のブロック。r2 demoted cell の蓄積が東京時間のScalp約定をほぼ全滅させている
+- **order_bar_dedup**: daytrade_gbpusd/eurgbp/eurで1,000件超 — 同一バーでの重複エントリー試行が連続しており、シグナル発火頻度は高いが約定に至らない
+- **DD防御0.2x発動中**: EQ現在値¥323,366 vs ピーク¥359,288（DD 10.0%、¥35,922）— ロットマルチプライヤーが0.2xに圧縮されており、仮にシグナルが通過しても執行ロットは極小
+- 約定数N=0のため戦略パラメータを評価する統計的基盤がない（N<5、判断不可）
+- DD防御（0.2x）が既に自動的にリスク圧縮を実施中
+- レジーム情報が全ペア（EUR/JPY, EUR/USD, GBP/JPY, GBP/USD, USD/JPY）で **ERROR** — 市場環境が定量評価不能な状態でのパラメータ変更は禁止
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
