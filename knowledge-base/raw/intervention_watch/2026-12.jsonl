@@ -18,3 +18,4 @@
 {"day": "2026-12-24", "rule": "(X,Y)=(2.0,0.25%)", "grade": "alert(yfinance-1h-utc-day)", "status": "evaluated", "co_ret_pct": 0.0667, "range": 0.329, "med20_range": 0.7315, "range_ratio": 0.45, "n_bars": 24, "candidate": false}
 {"day": "2026-12-25", "rule": "(X,Y)=(2.0,0.25%)", "grade": "alert(yfinance-1h-utc-day)", "status": "evaluated", "co_ret_pct": -0.0778, "range": 0.268, "med20_range": 0.7315, "range_ratio": 0.366, "n_bars": 9, "candidate": false, "note": "thin_data (n_bars<12) — 判定値は参考扱い"}
 {"day": "2026-12-28", "rule": "(X,Y)=(2.0,0.25%)", "grade": "alert(yfinance-1h-utc-day)", "status": "evaluated", "co_ret_pct": 0.4231, "range": 1.061, "med20_range": 0.7315, "range_ratio": 1.45, "n_bars": 24, "candidate": false}
+{"day": "2026-12-29", "rule": "(X,Y)=(2.0,0.25%)", "grade": "alert(yfinance-1h-utc-day)", "status": "evaluated", "co_ret_pct": 0.0898, "range": 0.311, "med20_range": 0.7645, "range_ratio": 0.407, "n_bars": 24, "candidate": false}
