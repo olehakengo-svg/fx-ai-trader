@@ -7489,6 +7489,13 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 ### 推奨戦略配分
 **NO ACTION推奨**
 
+### 2026-12-30 (Pre-Tokyo Briefing)
+| PnL合計 | データなし（Cutoff後トレード数 = 0） |
+| 全体WR | 計算不能（N=0） |
+| 戦略 | N | WR | EV |
+昇格基準（N≥30 & EV≥1.0）・降格基準（N≥30 & EV<-0.5）ともに適用不可。
+- DD防御0.2xが機能し、
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
