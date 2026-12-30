@@ -7479,6 +7479,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - rnb_usdjpy：レジームERRORはno_signalの一因である可能性があるが、観測データからは断定不能。
 - DD% = 10.00%、Lot Mult = **0.2x**、Defensive Mode = ON
 
+### 2026-12-30 (Post-Tokyo Report)
+| PnL | ¥0 |
+| WR | N/A |
+- 東京セッションN=0。統計判断の前提（N≥10）を満たさない
+- `r2_shadow_demoted_cell`によるブロックはシステムの意図的リスク管理（Shadow機構が低EV領域を認識して抑制）
+- DD防御 **0.2x Lot Mult / Defensive ON** が継続中（DD: ¥35,922 / 10.0%）。この状態でのパラメータ緩和は禁忌
+- レジーム分類が全5ペアで **ERROR** → 市場環境の客観的評価が不可能
+### 推奨戦略配分
+**NO ACTION推奨**
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
