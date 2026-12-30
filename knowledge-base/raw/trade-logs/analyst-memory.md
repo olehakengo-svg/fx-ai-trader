@@ -7469,6 +7469,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 ### セッション別PnL比較
 | Session | N | WR% | PnL |
 
+### 2026-12-30 (Pre-Tokyo Briefing)
+前日（2026-12-29）および Fidelity Cutoff（2026-04-08）以降の全期間において、**記録されたトレードは0件**。PnL合計 = ¥0、トレード数 = 0、WR = N/A。システムは稼働中（大半のモードON）だが、実トレードは完全に停止した状態が継続している。
+| 戦略 | N | WR | EV | 判定 |
+- scalp系：`r2_shadow_demoted_cell`が6,042件と圧倒的多数。シャドウ降格セルの蓄積が実運用を事実上封鎖している。N蓄積が進まない根因がここにある。
+- daytrade系：`order_bar_dedup`による消化不良が継続する可能性が高い。東京セッション開始後のバー確定タイミングを注視。
+- scalp系：ボラティリティ情報なしでspread_guard判定の補助情報が欠落。
+- daytrade系：トレンド/レンジの判別ができない状態でシグナルが生成されているリスクあり。
+- rnb_usdjpy：レジームERRORはno_signalの一因である可能性があるが、観測データからは断定不能。
+- DD% = 10.00%、Lot Mult = **0.2x**、Defensive Mode = ON
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
