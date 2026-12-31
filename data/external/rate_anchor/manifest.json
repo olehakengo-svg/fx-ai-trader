@@ -19,17 +19,17 @@
     },
     "us_treasury_yields": {
       "path": "data/external/rate_anchor/us_treasury_yields.csv",
-      "rows": 3646,
+      "rows": 3647,
       "date_min": "2013-01-01",
-      "date_max": "2026-12-29",
-      "sha256": "9b64df7371431a97649b534eee2856d728e672d909ed71c4b4931d3ec396761d"
+      "date_max": "2026-12-30",
+      "sha256": "c9a16f6f56179d563c1f3adf52ebcc70845a79314f5ddd9a3ad929d82be47471"
     },
     "zn_f_daily": {
       "path": "data/external/rate_anchor/zn_f_daily.csv",
-      "rows": 869,
+      "rows": 870,
       "date_min": "2024-02-18",
-      "date_max": "2026-12-30",
-      "sha256": "5f8fd41e117adc62c3d479f662f024826ec8c7bf00f4247006602e1b0c447168"
+      "date_max": "2026-12-31",
+      "sha256": "65b8ded81587e4cfb3ed9e70016780de37e392c4b54e5f12467ed2ebcaecdabd"
     }
   }
 }
