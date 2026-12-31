@@ -7516,6 +7516,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 - **`no_signal`（rnb_usdjpy: 7,240件）**はシグナル生成条件を満たすレンジ相場が来ていないことを示す。
 - **Daytrade系**：ATR水準・SMAスロープ不明のため、順張り/逆張りのどちらが有利かを言語化できない。ただしレジームERROR自体がエントリー抑制要因になっている可能性がある。
 
+### 2026-12-31 (Post-Tokyo Report)
+| PnL | ¥0 |
+| 勝率 (WR) | N/A |
+### 推奨: **NO ACTION推奨**
+- レジームデータ全ペアERROR → セッション特性の定量把握不可
+- scalp系がshadow demote継続（r2_shadow_demoted_cellが圧倒的件数） → シグナル生成されても執行されない
+- OANDA転送率0% → 本番への影響なし（デモ観察のみ）
+- NAV最終既知値¥269,739（12-12取得）以来、開放ポジションゼロ、損益変動なし
+- DD防御0.2xモード継続中
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
