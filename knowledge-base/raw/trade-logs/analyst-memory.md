@@ -7566,6 +7566,16 @@ Live転送率**0%**。全50件がDemo止まり。Block理由はすべて`shadow_
 ### 推奨戦略配分
 **NO ACTION推奨**
 
+### 2027-01-01 (Post-London Report)
+| PnL | **0 pips / ¥0** |
+| 勝率 (WR) | **N/A** |
+| PnL | ¥0 | ¥0 |
+| WR | N/A | N/A |
+> **⚠️ 警告**: レジームAPIが全ペアERRORの状態では、NY移行でのATR水準・トレンド/レンジ判定が機能しない。定量的な戦略配分推奨を行うデータ基盤が欠如。
+### 推奨戦略配分
+**NO ACTION推奨**
+| PnL | ¥0 | ¥0 | **¥0** |
+
 ## Related
 - [[index]] — 戦略Tier分類
 - [[bb-rsi-reversion]] — 主要分析対象
